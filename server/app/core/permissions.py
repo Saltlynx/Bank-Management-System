@@ -12,6 +12,7 @@ class Permission(StrEnum):
     VIEW_ALL_ACCOUNTS = "view_all_accounts"
     DEPOSIT = "deposit"
     WITHDRAW = "withdraw"
+    VIEW_AUDIT_LOG = "view_audit_log"
 
 
 _TELLER = frozenset(

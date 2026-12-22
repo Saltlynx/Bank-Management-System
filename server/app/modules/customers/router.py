@@ -67,6 +67,8 @@ def set_kyc_status(
     customer_id: uuid.UUID,
     data: KYCStatusUpdate,
     db: DbSession,
-    _manager: ManagerUser,
+    manager: ManagerUser,
 ) -> Customer:
-    return CustomerService(db).set_kyc_status(customer_id, data.kyc_status)
+    return CustomerService(db).set_kyc_status(
+        customer_id, data.kyc_status, acting_user=manager
+    )

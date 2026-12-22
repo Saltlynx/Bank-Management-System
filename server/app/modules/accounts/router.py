@@ -67,6 +67,6 @@ def set_account_status(
     account_id: uuid.UUID,
     data: AccountStatusUpdate,
     db: DbSession,
-    _manager: CanManageStatus,
+    manager: CanManageStatus,
 ) -> Account:
-    return AccountService(db).set_status(account_id, data.status)
+    return AccountService(db).set_status(account_id, data.status, acting_user=manager)

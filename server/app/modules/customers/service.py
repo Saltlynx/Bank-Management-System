@@ -3,11 +3,13 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.enums import KYCStatus, Role
+from app.core.enums import AuditAction, KYCStatus, Role
 from app.core.exceptions import AppError, ConflictError, NotFoundError
+from app.modules.audit.service import AuditService
 from app.modules.customers.models import Customer
 from app.modules.customers.repository import CustomerRepository
 from app.modules.customers.schemas import CustomerCreate, CustomerUpdate
+from app.modules.users.models import User
 from app.modules.users.service import UserService
 
 
@@ -71,9 +73,23 @@ class CustomerService:
         self.db.refresh(customer)
         return customer
 
-    def set_kyc_status(self, customer_id: uuid.UUID, status: KYCStatus) -> Customer:
+    def set_kyc_status(
+        self,
+        customer_id: uuid.UUID,
+        status: KYCStatus,
+        acting_user: User | None = None,
+    ) -> Customer:
         customer = self.get_customer(customer_id)
+        old_status = customer.kyc_status
         customer.kyc_status = status
+
+        AuditService(self.db).record(
+            AuditAction.KYC_CHANGED,
+            user_id=acting_user.id if acting_user else None,
+            entity_type="customer",
+            entity_id=customer.id,
+            details={"from": str(old_status), "to": str(status)},
+        )
         self.db.commit()
         self.db.refresh(customer)
         return customer

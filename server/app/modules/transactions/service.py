@@ -4,10 +4,11 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.enums import EntryType, SystemAccount, TransactionType
+from app.core.enums import AuditAction, EntryType, SystemAccount, TransactionType
 from app.core.exceptions import NotFoundError
 from app.core.permissions import Permission, has_permission
 from app.modules.accounts.service import AccountService
+from app.modules.audit.service import AuditService
 from app.modules.ledger.schemas import PostingLine
 from app.modules.ledger.service import LedgerService
 from app.modules.transactions.idempotency import IdempotencyService, hash_request
@@ -15,6 +16,12 @@ from app.modules.transactions.models import IdempotencyKey, Transaction
 from app.modules.transactions.repository import TransactionRepository
 from app.modules.transactions.schemas import CashOperation, TransferCreate
 from app.modules.users.models import User
+
+_AUDIT_ACTIONS = {
+    TransactionType.DEPOSIT: AuditAction.DEPOSIT,
+    TransactionType.WITHDRAWAL: AuditAction.WITHDRAWAL,
+    TransactionType.TRANSFER: AuditAction.TRANSFER,
+}
 
 
 class TransactionService:
@@ -207,7 +214,23 @@ class TransactionService:
             if idempotency is not None:
                 idempotency.transaction_id = transaction.id
                 self.db.add(idempotency)
+            AuditService(self.db).record(
+                _AUDIT_ACTIONS[transaction_type],
+                user_id=user.id,
+                entity_type="transaction",
+                entity_id=transaction.id,
+                details={
+                    "amount": str(amount),
+                    "source_account_id": str(source_account_id)
+                    if source_account_id
+                    else None,
+                    "destination_account_id": str(destination_account_id)
+                    if destination_account_id
+                    else None,
+                },
+            )
             self.db.commit()
+
         except IntegrityError:
             self.db.rollback()
             if key_info is not None:

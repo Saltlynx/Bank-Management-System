@@ -3,8 +3,10 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.enums import AuditAction
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.core.security import hash_password
+from app.modules.audit.service import AuditService
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 from app.modules.users.schemas import UserCreate, UserUpdate
@@ -83,6 +85,13 @@ class UserService:
         if "is_active" in changes:
             user.is_active = changes["is_active"]
 
+        AuditService(self.db).record(
+            AuditAction.USER_UPDATED,
+            user_id=acting_user.id,
+            entity_type="user",
+            entity_id=user.id,
+            details={"changes": {key: str(value) for key, value in changes.items()}},
+        )
         self.db.commit()
         self.db.refresh(user)
         return user

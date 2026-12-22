@@ -4,12 +4,13 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.enums import AccountStatus, KYCStatus
+from app.core.enums import AccountStatus, AuditAction, KYCStatus
 from app.core.exceptions import AppError, InsufficientFundsError, NotFoundError
 from app.core.permissions import Permission, has_permission
 from app.modules.accounts.models import Account
 from app.modules.accounts.repository import AccountRepository
 from app.modules.accounts.schemas import AccountCreate
+from app.modules.audit.service import AuditService
 from app.modules.customers.service import CustomerService
 from app.modules.users.models import User
 from app.utils.account_number import generate_account_number
@@ -86,7 +87,12 @@ class AccountService:
     def list_customer_accounts(self, customer_id: uuid.UUID) -> list[Account]:
         return self.repo.list_for_customer(customer_id)
 
-    def set_status(self, account_id: uuid.UUID, new_status: AccountStatus) -> Account:
+    def set_status(
+        self,
+        account_id: uuid.UUID,
+        new_status: AccountStatus,
+        acting_user: User | None = None,
+    ) -> Account:
         account = self.get_account(account_id, for_update=True)
 
         if new_status not in ALLOWED_STATUS_CHANGES[account.status]:
@@ -97,8 +103,16 @@ class AccountService:
             raise AppError(
                 "An account must have a zero balance before it can be closed"
             )
-
+        old_status = account.status
         account.status = new_status
+
+        AuditService(self.db).record(
+            AuditAction.ACCOUNT_STATUS_CHANGED,
+            user_id=acting_user.id if acting_user else None,
+            entity_type="account",
+            entity_id=account.id,
+            details={"from": str(old_status), "to": str(new_status)},
+        )
         self.db.commit()
         self.db.refresh(account)
         return account

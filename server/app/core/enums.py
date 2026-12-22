@@ -49,3 +49,14 @@ class SystemAccount(StrEnum):
     """Bank-owned accounts that appear in the ledger but have no customer."""
 
     CASH = "cash"
+
+
+class AuditAction(StrEnum):
+    LOGIN_SUCCESS = "auth.login_success"
+    LOGIN_FAILED = "auth.login_failed"
+    USER_UPDATED = "user.updated"
+    KYC_CHANGED = "customer.kyc_changed"
+    ACCOUNT_STATUS_CHANGED = "account.status_changed"
+    DEPOSIT = "transaction.deposit"
+    WITHDRAWAL = "transaction.withdrawal"
+    TRANSFER = "transaction.transfer"
