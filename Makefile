@@ -1,7 +1,6 @@
 # Every command line starts with ">" instead of a tab (avoids tab/space errors).
 .RECIPEPREFIX := >
-.PHONY: help up down logs run migrate revision test lint format seed
-
+.PHONY: help up down logs run migrate revision test lint format seed testdb stack stack-down stack-logs
 help:
 > @echo "make up        start PostgreSQL"
 > @echo "make down      stop PostgreSQL (data is kept)"
@@ -13,9 +12,12 @@ help:
 > @echo "make lint      check code style (changes nothing)"
 > @echo "make format    fix code style"
 > @echo "make seed      create demo data (development only)"
+> @echo "make stack     build and run db + migrations + API in containers"
+> @echo "make stack-down stop everything"
+> @echo "make stack-logs follow the API logs"
 
 up:
-> docker compose up -d
+> docker compose up -d db
 
 down:
 > docker compose down
@@ -44,3 +46,12 @@ format:
 
 seed:
 > cd server && uv run python -m scripts.seed_data
+
+stack:
+> docker compose up -d --build
+
+stack-down:
+> docker compose down
+
+stack-logs:
+> docker compose logs -f api
