@@ -6,12 +6,15 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.exceptions import register_exception_handlers
 
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     debug=settings.DEBUG,
 )
+
+register_exception_handlers(app)
 
 DbSession = Annotated[Session, Depends(get_db)]
 
