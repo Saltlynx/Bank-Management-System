@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -68,6 +69,26 @@ class LedgerService:
     def ledger_balance(self, account_id: uuid.UUID) -> Decimal:
         """Balance computed from the ledger. It must equal Account.balance."""
         return self.repo.net_for_account(account_id)
+
+    def balance_before(self, account_id: uuid.UUID, before: datetime) -> Decimal:
+        """Balance computed from the ledger just before a moment in time."""
+        return self.repo.net_before(account_id, before)
+
+    def period_totals(
+        self, account_id: uuid.UUID, start: datetime, end: datetime
+    ) -> tuple[Decimal, Decimal, int]:
+        """Total credits, total debits and entry count in [start, end)."""
+        return self.repo.totals_between(account_id, start, end)
+
+    def list_entries_between(
+        self,
+        account_id: uuid.UUID,
+        start: datetime,
+        end: datetime,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[LedgerEntry]:
+        return self.repo.list_between(account_id, start, end, limit, offset)
 
     @staticmethod
     def _check_balanced(lines: list[PostingLine]) -> None:
