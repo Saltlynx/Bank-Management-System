@@ -1,12 +1,49 @@
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app.core.database import engine, get_db
-from app.core.middleware import login_limiter
-from app.main import app
+from app.core.config import settings
+
+SERVER_DIR = Path(__file__).resolve().parent.parent
+TEST_DB_NAME = "bank_test"
+
+# Point the whole app at the TEST database BEFORE anything creates an engine.
+_dev_url = make_url(settings.DATABASE_URL)
+_test_url = _dev_url.set(database=TEST_DB_NAME)
+settings.DATABASE_URL = _test_url.render_as_string(hide_password=False)
+
+from app.core.database import engine, get_db  # noqa: E402
+from app.core.middleware import login_limiter  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def test_database() -> None:
+    """Create the test database if needed, then build its tables with Alembic."""
+    assert engine.url.database == TEST_DB_NAME, "Tests must never use the dev database"
+
+    admin = create_engine(
+        _dev_url.set(database="postgres"), isolation_level="AUTOCOMMIT"
+    )
+    with admin.connect() as connection:
+        exists = connection.scalar(
+            text("SELECT 1 FROM pg_database WHERE datname = :name"),
+            {"name": TEST_DB_NAME},
+        )
+        if not exists:
+            connection.execute(text(f'CREATE DATABASE "{TEST_DB_NAME}"'))
+    admin.dispose()
+
+    config = Config(str(SERVER_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVER_DIR / "migrations"))
+    command.upgrade(config, "head")
 
 
 @pytest.fixture
