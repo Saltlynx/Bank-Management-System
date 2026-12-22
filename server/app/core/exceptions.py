@@ -49,6 +49,16 @@ class ConflictError(AppError):
         super().__init__(message)
 
 
+class TooManyRequestsError(AppError):
+    status_code = 429
+    code = "too_many_requests"
+
+    def __init__(
+        self, message: str = "Too many requests, please try again later"
+    ) -> None:
+        super().__init__(message)
+
+
 class InsufficientFundsError(AppError):
     status_code = 422
     code = "insufficient_funds"

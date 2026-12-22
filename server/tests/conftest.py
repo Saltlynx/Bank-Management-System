@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.database import engine, get_db
+from app.core.middleware import login_limiter
 from app.main import app
 
 
@@ -33,3 +34,9 @@ def client(db: Session) -> Generator[TestClient, None, None]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits() -> None:
+    """Every test starts with fresh rate-limit counters."""
+    login_limiter.reset()

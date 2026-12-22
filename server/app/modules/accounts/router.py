@@ -3,8 +3,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.core.dependencies import CurrentUser, DbSession, require_role
-from app.core.enums import Role
+from app.core.dependencies import CurrentUser, DbSession, require_permission
+from app.core.permissions import Permission
 from app.modules.accounts.models import Account
 from app.modules.accounts.schemas import (
     AccountCreate,
@@ -18,21 +18,22 @@ from app.utils.pagination import PaginationParams
 
 router = APIRouter(prefix="/accounts", tags=["Accounts"])
 
-StaffUser = Annotated[
-    User, Depends(require_role(Role.TELLER, Role.MANAGER, Role.ADMIN))
+CanOpenAccount = Annotated[User, Depends(require_permission(Permission.OPEN_ACCOUNT))]
+CanViewAll = Annotated[User, Depends(require_permission(Permission.VIEW_ALL_ACCOUNTS))]
+CanManageStatus = Annotated[
+    User, Depends(require_permission(Permission.MANAGE_ACCOUNT_STATUS))
 ]
-ManagerUser = Annotated[User, Depends(require_role(Role.MANAGER, Role.ADMIN))]
 
 
 @router.post("", response_model=AccountRead, status_code=201)
-def open_account(data: AccountCreate, db: DbSession, _staff: StaffUser) -> Account:
+def open_account(data: AccountCreate, db: DbSession, _staff: CanOpenAccount) -> Account:
     return AccountService(db).open_account(data)
 
 
 @router.get("", response_model=list[AccountRead])
 def list_accounts(
     db: DbSession,
-    _staff: StaffUser,
+    _staff: CanViewAll,
     page: PaginationParams,
 ) -> list[Account]:
     return AccountService(db).list_accounts(limit=page.limit, offset=page.offset)
@@ -50,7 +51,7 @@ def list_my_accounts(db: DbSession, user: CurrentUser) -> list[Account]:
 
 @router.get("/customer/{customer_id}", response_model=list[AccountRead])
 def list_customer_accounts(
-    customer_id: uuid.UUID, db: DbSession, _staff: StaffUser
+    customer_id: uuid.UUID, db: DbSession, _staff: CanViewAll
 ) -> list[Account]:
     CustomerService(db).get_customer(customer_id)  # 404 if the customer is unknown
     return AccountService(db).list_customer_accounts(customer_id)
@@ -66,6 +67,6 @@ def set_account_status(
     account_id: uuid.UUID,
     data: AccountStatusUpdate,
     db: DbSession,
-    _manager: ManagerUser,
+    _manager: CanManageStatus,
 ) -> Account:
     return AccountService(db).set_status(account_id, data.status)

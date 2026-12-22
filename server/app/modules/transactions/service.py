@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import EntryType, SystemAccount, TransactionType
 from app.core.exceptions import NotFoundError
-from app.modules.accounts.service import STAFF_ROLES, AccountService
+from app.core.permissions import Permission, has_permission
+from app.modules.accounts.service import AccountService
 from app.modules.ledger.schemas import PostingLine
 from app.modules.ledger.service import LedgerService
 from app.modules.transactions.idempotency import IdempotencyService, hash_request
@@ -132,7 +133,7 @@ class TransactionService:
     ) -> Transaction:
         """Staff see any transaction. Customers see those on their own accounts."""
         transaction = self.get_transaction(transaction_id)
-        if user.role in STAFF_ROLES:
+        if has_permission(user.role, Permission.VIEW_ALL_ACCOUNTS):
             return transaction
 
         for account_id in (

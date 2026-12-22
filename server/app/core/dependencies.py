@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.enums import Role
 from app.core.exceptions import ForbiddenError, UnauthorizedError
+from app.core.permissions import Permission, has_permission
 from app.core.security import decode_token, parse_subject
 from app.modules.users.models import User
 from app.modules.users.service import UserService
@@ -40,6 +41,17 @@ def require_role(*roles: Role) -> Callable[[User], User]:
 
     def checker(user: CurrentUser) -> User:
         if user.role not in roles:
+            raise ForbiddenError()
+        return user
+
+    return checker
+
+
+def require_permission(permission: Permission) -> Callable[[User], User]:
+    """Allow the request only if the user's role has the given permission."""
+
+    def checker(user: CurrentUser) -> User:
+        if not has_permission(user.role, permission):
             raise ForbiddenError()
         return user
 

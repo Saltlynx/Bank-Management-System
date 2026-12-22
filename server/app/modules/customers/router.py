@@ -3,9 +3,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.core.dependencies import CurrentUser, DbSession, require_role
-from app.core.enums import Role
+from app.core.dependencies import CurrentUser, DbSession, require_permission
 from app.core.exceptions import NotFoundError
+from app.core.permissions import Permission
 from app.modules.customers.models import Customer
 from app.modules.customers.schemas import (
     CustomerCreate,
@@ -19,10 +19,8 @@ from app.utils.pagination import PaginationParams
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
-StaffUser = Annotated[
-    User, Depends(require_role(Role.TELLER, Role.MANAGER, Role.ADMIN))
-]
-ManagerUser = Annotated[User, Depends(require_role(Role.MANAGER, Role.ADMIN))]
+StaffUser = Annotated[User, Depends(require_permission(Permission.MANAGE_CUSTOMERS))]
+ManagerUser = Annotated[User, Depends(require_permission(Permission.VERIFY_KYC))]
 
 
 @router.post("", response_model=CustomerRead, status_code=201)

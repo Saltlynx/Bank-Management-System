@@ -3,8 +3,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header
 
-from app.core.dependencies import CurrentUser, DbSession, require_role
-from app.core.enums import Role
+from app.core.dependencies import CurrentUser, DbSession, require_permission
+from app.core.permissions import Permission
 from app.modules.accounts.service import AccountService
 from app.modules.transactions.models import Transaction
 from app.modules.transactions.schemas import (
@@ -18,9 +18,8 @@ from app.utils.pagination import PaginationParams
 
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
-StaffUser = Annotated[
-    User, Depends(require_role(Role.TELLER, Role.MANAGER, Role.ADMIN))
-]
+CanDeposit = Annotated[User, Depends(require_permission(Permission.DEPOSIT))]
+CanWithdraw = Annotated[User, Depends(require_permission(Permission.WITHDRAW))]
 
 # Required on every money-moving request.
 IdempotencyKeyHeader = Annotated[str, Header(min_length=8, max_length=255)]
@@ -30,7 +29,7 @@ IdempotencyKeyHeader = Annotated[str, Header(min_length=8, max_length=255)]
 def deposit(
     data: CashOperation,
     db: DbSession,
-    staff: StaffUser,
+    staff: CanDeposit,
     idempotency_key: IdempotencyKeyHeader,
 ) -> Transaction:
     return TransactionService(db).deposit(data, staff, idempotency_key)
@@ -40,7 +39,7 @@ def deposit(
 def withdraw(
     data: CashOperation,
     db: DbSession,
-    staff: StaffUser,
+    staff: CanWithdraw,
     idempotency_key: IdempotencyKeyHeader,
 ) -> Transaction:
     return TransactionService(db).withdraw(data, staff, idempotency_key)

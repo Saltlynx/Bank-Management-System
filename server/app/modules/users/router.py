@@ -3,8 +3,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.core.dependencies import DbSession, require_role
-from app.core.enums import Role
+from app.core.dependencies import DbSession, require_permission
+from app.core.permissions import Permission
 from app.modules.users.models import User
 from app.modules.users.schemas import UserCreate, UserRead, UserUpdate
 from app.modules.users.service import UserService
@@ -12,7 +12,7 @@ from app.utils.pagination import PaginationParams
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
-AdminUser = Annotated[User, Depends(require_role(Role.ADMIN))]
+AdminUser = Annotated[User, Depends(require_permission(Permission.MANAGE_USERS))]
 
 
 @router.post("", response_model=UserRead, status_code=201)

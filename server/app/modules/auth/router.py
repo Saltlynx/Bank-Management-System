@@ -1,6 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.core.dependencies import CurrentUser, DbSession
+from app.core.middleware import login_rate_limit
 from app.modules.auth.schemas import LoginRequest, RefreshRequest, TokenResponse
 from app.modules.auth.service import AuthService
 from app.modules.users.models import User
@@ -9,7 +10,11 @@ from app.modules.users.schemas import UserRead
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(login_rate_limit)],
+)
 def login(data: LoginRequest, db: DbSession) -> TokenResponse:
     return AuthService(db).login(data.email, data.password)
 
