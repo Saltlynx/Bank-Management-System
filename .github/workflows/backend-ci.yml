@@ -1,0 +1,79 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push cancels the older run of the same branch.
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, migrations and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: bank
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: bank_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bank -d bank_db"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://bank:ci_password@localhost:5432/bank_db
+      SECRET_KEY: ci-only-secret-key-that-is-long-enough-for-hs256-1234567890
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Apply migrations to an empty database
+        run: uv run alembic upgrade head
+
+      - name: Check that models and migrations agree
+        run: uv run alembic check
+
+      - name: Run tests
+        run: uv run pytest
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the API image
+        run: docker build ./server
