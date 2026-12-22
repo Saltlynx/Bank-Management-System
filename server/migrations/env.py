@@ -8,6 +8,7 @@ from app.core.database import Base
 from app.modules.users import models as users_models  # noqa: F401
 from app.modules.customers import models as customers_models  # noqa: F401
 from app.modules.accounts import models as accounts_models  # noqa: F401
+from app.modules.ledger import models as ledger_models  # noqa: F401
 
 config = context.config
 

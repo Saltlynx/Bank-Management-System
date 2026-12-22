@@ -1,13 +1,19 @@
 import uuid
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.core.enums import KYCStatus, Role
+from app.core.enums import AccountType, EntryType, KYCStatus, Role, SystemAccount
 from app.core.security import create_access_token
+from app.modules.accounts.models import Account
+from app.modules.accounts.schemas import AccountCreate
+from app.modules.accounts.service import AccountService
 from app.modules.customers.models import Customer
 from app.modules.customers.schemas import CustomerCreate
 from app.modules.customers.service import CustomerService
+from app.modules.ledger.schemas import PostingLine
+from app.modules.ledger.service import LedgerService
 from app.modules.users.models import User
 from app.modules.users.schemas import UserCreate
 from app.modules.users.service import UserService
@@ -55,3 +61,31 @@ def create_customer(
     if kyc_status != KYCStatus.PENDING:
         customer = service.set_kyc_status(customer.id, kyc_status)
     return customer
+
+
+def create_account(
+    db: Session,
+    customer_id: uuid.UUID,
+    account_type: AccountType = AccountType.SAVINGS,
+) -> Account:
+    data = AccountCreate(customer_id=customer_id, account_type=account_type)
+    return AccountService(db).open_account(data)
+
+
+def fund_account(db: Session, account: Account, amount: str) -> None:
+    """Deposit money through the ledger, the same way real deposits will work."""
+    value = Decimal(amount)
+    LedgerService(db).post(
+        [
+            PostingLine(
+                system_account=SystemAccount.CASH,
+                entry_type=EntryType.DEBIT,
+                amount=value,
+            ),
+            PostingLine(
+                account_id=account.id, entry_type=EntryType.CREDIT, amount=value
+            ),
+        ],
+        "Test deposit",
+    )
+    db.commit()

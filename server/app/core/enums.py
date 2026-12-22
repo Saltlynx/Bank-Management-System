@@ -43,3 +43,9 @@ class EntryType(StrEnum):
 
     DEBIT = "debit"
     CREDIT = "credit"
+
+
+class SystemAccount(StrEnum):
+    """Bank-owned accounts that appear in the ledger but have no customer."""
+
+    CASH = "cash"

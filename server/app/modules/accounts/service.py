@@ -1,10 +1,11 @@
 import uuid
+from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.enums import AccountStatus, KYCStatus, Role
-from app.core.exceptions import AppError, NotFoundError
+from app.core.exceptions import AppError, InsufficientFundsError, NotFoundError
 from app.modules.accounts.models import Account
 from app.modules.accounts.repository import AccountRepository
 from app.modules.accounts.schemas import AccountCreate
@@ -101,3 +102,10 @@ class AccountService:
         self.db.commit()
         self.db.refresh(account)
         return account
+
+    def adjust_balance(self, account: Account, delta: Decimal) -> None:
+        """Change a balance. The caller must hold the row lock and commit."""
+        new_balance = account.balance + delta
+        if new_balance < ZERO:
+            raise InsufficientFundsError()
+        account.balance = new_balance
