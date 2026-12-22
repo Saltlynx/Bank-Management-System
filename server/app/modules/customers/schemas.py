@@ -50,3 +50,7 @@ class CustomerRead(BaseModel):
     address: str
     kyc_status: KYCStatus
     created_at: datetime
+
+
+class KYCStatusUpdate(BaseModel):
+    kyc_status: KYCStatus
