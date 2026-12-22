@@ -47,3 +47,9 @@ class UserService:
 
     def get_user_by_email(self, email: str) -> User | None:
         return self.repo.get_by_email(email.lower())
+
+    def get_active_user(self, user_id: uuid.UUID) -> User | None:
+        user = self.repo.get_by_id(user_id)
+        if user is None or not user.is_active:
+            return None
+        return user

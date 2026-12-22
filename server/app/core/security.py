@@ -90,3 +90,11 @@ def decode_token(token: str, expected_type: TokenType) -> dict[str, Any]:
     if payload["type"] != expected_type:
         raise UnauthorizedError("Invalid token type")
     return payload
+
+
+def parse_subject(payload: dict[str, Any]) -> uuid.UUID:
+    """Read the user ID from a decoded token, or raise UnauthorizedError."""
+    try:
+        return uuid.UUID(payload["sub"])
+    except (ValueError, TypeError):
+        raise UnauthorizedError("Invalid or expired token") from None

@@ -1,11 +1,9 @@
-from typing import Annotated
-
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from sqlalchemy import text
-from sqlalchemy.orm import Session
 
+from app.api.v1 import api_router
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.dependencies import DbSession
 from app.core.exceptions import register_exception_handlers
 
 app = FastAPI(
@@ -15,8 +13,7 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
-
-DbSession = Annotated[Session, Depends(get_db)]
+app.include_router(api_router)
 
 
 @app.get("/", tags=["Root"])
