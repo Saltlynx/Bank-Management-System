@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -8,7 +9,7 @@ from app.modules.ledger.schemas import PostingLine
 from app.modules.ledger.service import LedgerService
 from app.modules.transactions.models import Transaction
 from app.modules.transactions.repository import TransactionRepository
-from app.modules.transactions.schemas import CashOperation
+from app.modules.transactions.schemas import CashOperation, TransferCreate
 from app.modules.users.models import User
 
 
@@ -35,7 +36,8 @@ class TransactionService:
         return self._record(
             TransactionType.DEPOSIT,
             lines,
-            data,
+            data.amount,
+            data.description,
             user,
             source_account_id=None,
             destination_account_id=data.account_id,
@@ -58,10 +60,35 @@ class TransactionService:
         return self._record(
             TransactionType.WITHDRAWAL,
             lines,
-            data,
+            data.amount,
+            data.description,
             user,
             source_account_id=data.account_id,
             destination_account_id=None,
+        )
+
+    def transfer(self, data: TransferCreate, user: User) -> Transaction:
+        """Move money: debit the sender, credit the receiver."""
+        lines = [
+            PostingLine(
+                account_id=data.source_account_id,
+                entry_type=EntryType.DEBIT,
+                amount=data.amount,
+            ),
+            PostingLine(
+                account_id=data.destination_account_id,
+                entry_type=EntryType.CREDIT,
+                amount=data.amount,
+            ),
+        ]
+        return self._record(
+            TransactionType.TRANSFER,
+            lines,
+            data.amount,
+            data.description,
+            user,
+            source_account_id=data.source_account_id,
+            destination_account_id=data.destination_account_id,
         )
 
     def get_transaction(self, transaction_id: uuid.UUID) -> Transaction:
@@ -79,21 +106,22 @@ class TransactionService:
         self,
         transaction_type: TransactionType,
         lines: list[PostingLine],
-        data: CashOperation,
+        amount: Decimal,
+        description: str,
         user: User,
         *,
         source_account_id: uuid.UUID | None,
         destination_account_id: uuid.UUID | None,
     ) -> Transaction:
         """Post the ledger journal and save the transaction in ONE commit."""
-        description = data.description.strip() or transaction_type.value.capitalize()
+        description = description.strip() or transaction_type.value.capitalize()
 
         try:
             journal_id = self.ledger.post(lines, description)
             transaction = self.repo.add(
                 Transaction(
                     transaction_type=transaction_type,
-                    amount=data.amount,
+                    amount=amount,
                     source_account_id=source_account_id,
                     destination_account_id=destination_account_id,
                     journal_id=journal_id,
