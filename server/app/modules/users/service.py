@@ -3,11 +3,11 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.core.security import hash_password
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
-from app.modules.users.schemas import UserCreate
+from app.modules.users.schemas import UserCreate, UserUpdate
 
 
 class UserService:
@@ -52,4 +52,37 @@ class UserService:
         user = self.repo.get_by_id(user_id)
         if user is None or not user.is_active:
             return None
+        return user
+
+    def list_users(self, limit: int = 50, offset: int = 0) -> list[User]:
+        return self.repo.list(limit=limit, offset=offset)
+
+    def update_user(
+        self, user_id: uuid.UUID, data: UserUpdate, acting_user: User
+    ) -> User:
+        user = self.get_user(user_id)
+        changes = {
+            key: value
+            for key, value in data.model_dump(exclude_unset=True).items()
+            if value is not None
+        }
+
+        if user.id == acting_user.id and (
+            changes.get("is_active") is False
+            or ("role" in changes and changes["role"] != user.role)
+        ):
+            # Stops an admin from locking themselves out of the system.
+            raise ForbiddenError(
+                "You cannot deactivate or change the role of your own account"
+            )
+
+        if "full_name" in changes:
+            user.full_name = changes["full_name"].strip()
+        if "role" in changes:
+            user.role = changes["role"]
+        if "is_active" in changes:
+            user.is_active = changes["is_active"]
+
+        self.db.commit()
+        self.db.refresh(user)
         return user

@@ -16,6 +16,13 @@ class UserRepository:
     def get_by_email(self, email: str) -> User | None:
         return self.db.scalar(select(User).where(User.email == email))
 
+    def list(self, limit: int, offset: int) -> list[User]:
+        # "id" is a tie-breaker so pages never overlap or skip rows.
+        query = (
+            select(User).order_by(User.created_at, User.id).limit(limit).offset(offset)
+        )
+        return list(self.db.scalars(query))
+
     def add(self, user: User) -> User:
         self.db.add(user)
         self.db.flush()
