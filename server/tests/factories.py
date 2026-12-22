@@ -1,7 +1,12 @@
+from datetime import date
+
 from sqlalchemy.orm import Session
 
-from app.core.enums import Role
+from app.core.enums import KYCStatus, Role
 from app.core.security import create_access_token
+from app.modules.customers.models import Customer
+from app.modules.customers.schemas import CustomerCreate
+from app.modules.customers.service import CustomerService
 from app.modules.users.models import User
 from app.modules.users.schemas import UserCreate
 from app.modules.users.service import UserService
@@ -25,3 +30,25 @@ def create_user(
 def auth_headers(user: User) -> dict[str, str]:
     token = create_access_token(str(user.id))
     return {"Authorization": f"Bearer {token}"}
+
+
+def create_customer(
+    db: Session,
+    national_id: str = "ET1234567",
+    kyc_status: KYCStatus = KYCStatus.VERIFIED,
+) -> Customer:
+    """Create a customer in the test session. Verified by default."""
+    service = CustomerService(db)
+    customer = service.create_customer(
+        CustomerCreate(
+            first_name="Abebe",
+            last_name="Kebede",
+            date_of_birth=date(1990, 5, 17),
+            national_id=national_id,
+            phone="+251911223344",
+            address="Bole, Addis Ababa",
+        )
+    )
+    if kyc_status != KYCStatus.PENDING:
+        customer = service.set_kyc_status(customer.id, kyc_status)
+    return customer

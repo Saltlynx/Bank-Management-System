@@ -1,0 +1,89 @@
+import uuid
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.enums import AccountStatus, KYCStatus
+from app.core.exceptions import AppError, NotFoundError
+from app.modules.accounts.models import Account
+from app.modules.accounts.repository import AccountRepository
+from app.modules.accounts.schemas import AccountCreate
+from app.modules.customers.service import CustomerService
+from app.utils.account_number import generate_account_number
+from app.utils.money import ZERO
+
+MAX_NUMBER_ATTEMPTS = 5
+
+ALLOWED_STATUS_CHANGES: dict[AccountStatus, set[AccountStatus]] = {
+    AccountStatus.ACTIVE: {AccountStatus.FROZEN, AccountStatus.CLOSED},
+    AccountStatus.FROZEN: {AccountStatus.ACTIVE, AccountStatus.CLOSED},
+    AccountStatus.CLOSED: set(),
+}
+
+
+class AccountService:
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        self.repo = AccountRepository(db)
+
+    def open_account(self, data: AccountCreate) -> Account:
+        customer = CustomerService(self.db).get_customer(data.customer_id)
+        if customer.kyc_status != KYCStatus.VERIFIED:
+            raise AppError(
+                "Customer identity must be verified (KYC) before opening an account"
+            )
+
+        for _ in range(MAX_NUMBER_ATTEMPTS):
+            account = Account(
+                customer_id=customer.id,
+                account_number=generate_account_number(),
+                account_type=data.account_type,
+            )
+            try:
+                with self.db.begin_nested():
+                    self.repo.add(account)
+            except IntegrityError:
+                continue  # account number collision: try another number
+
+            self.db.commit()
+            self.db.refresh(account)
+            return account
+
+        raise AppError("Could not generate a unique account number, please try again")
+
+    def get_account(
+        self, account_id: uuid.UUID, *, for_update: bool = False
+    ) -> Account:
+        account = self.repo.get_by_id(account_id, for_update=for_update)
+        if account is None:
+            raise NotFoundError("Account not found")
+        return account
+
+    def get_account_by_number(self, account_number: str) -> Account:
+        account = self.repo.get_by_account_number(account_number)
+        if account is None:
+            raise NotFoundError("Account not found")
+        return account
+
+    def list_accounts(self, limit: int = 50, offset: int = 0) -> list[Account]:
+        return self.repo.list(limit=limit, offset=offset)
+
+    def list_customer_accounts(self, customer_id: uuid.UUID) -> list[Account]:
+        return self.repo.list_for_customer(customer_id)
+
+    def set_status(self, account_id: uuid.UUID, new_status: AccountStatus) -> Account:
+        account = self.get_account(account_id, for_update=True)
+
+        if new_status not in ALLOWED_STATUS_CHANGES[account.status]:
+            raise AppError(
+                f"Cannot change an account from {account.status} to {new_status}"
+            )
+        if new_status == AccountStatus.CLOSED and account.balance != ZERO:
+            raise AppError(
+                "An account must have a zero balance before it can be closed"
+            )
+
+        account.status = new_status
+        self.db.commit()
+        self.db.refresh(account)
+        return account
