@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 
 from app.core.dependencies import CurrentUser, DbSession, require_role
 from app.core.enums import Role
@@ -15,6 +15,7 @@ from app.modules.customers.schemas import (
 )
 from app.modules.customers.service import CustomerService
 from app.modules.users.models import User
+from app.utils.pagination import PaginationParams
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
@@ -33,10 +34,9 @@ def create_customer(data: CustomerCreate, db: DbSession, _staff: StaffUser) -> C
 def list_customers(
     db: DbSession,
     _staff: StaffUser,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    page: PaginationParams,
 ) -> list[Customer]:
-    return CustomerService(db).list_customers(limit=limit, offset=offset)
+    return CustomerService(db).list_customers(limit=page.limit, offset=page.offset)
 
 
 # "/me" must be declared BEFORE "/{customer_id}", or FastAPI would try to

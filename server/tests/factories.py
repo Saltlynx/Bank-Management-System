@@ -1,3 +1,4 @@
+import uuid
 from datetime import date
 
 from sqlalchemy.orm import Session
@@ -36,11 +37,13 @@ def create_customer(
     db: Session,
     national_id: str = "ET1234567",
     kyc_status: KYCStatus = KYCStatus.VERIFIED,
+    user_id: uuid.UUID | None = None,
 ) -> Customer:
     """Create a customer in the test session. Verified by default."""
     service = CustomerService(db)
     customer = service.create_customer(
         CustomerCreate(
+            user_id=user_id,
             first_name="Abebe",
             last_name="Kebede",
             date_of_birth=date(1990, 5, 17),

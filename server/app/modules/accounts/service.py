@@ -3,16 +3,18 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.enums import AccountStatus, KYCStatus
+from app.core.enums import AccountStatus, KYCStatus, Role
 from app.core.exceptions import AppError, NotFoundError
 from app.modules.accounts.models import Account
 from app.modules.accounts.repository import AccountRepository
 from app.modules.accounts.schemas import AccountCreate
 from app.modules.customers.service import CustomerService
+from app.modules.users.models import User
 from app.utils.account_number import generate_account_number
 from app.utils.money import ZERO
 
 MAX_NUMBER_ATTEMPTS = 5
+STAFF_ROLES = {Role.TELLER, Role.MANAGER, Role.ADMIN}
 
 ALLOWED_STATUS_CHANGES: dict[AccountStatus, set[AccountStatus]] = {
     AccountStatus.ACTIVE: {AccountStatus.FROZEN, AccountStatus.CLOSED},
@@ -62,6 +64,18 @@ class AccountService:
     def get_account_by_number(self, account_number: str) -> Account:
         account = self.repo.get_by_account_number(account_number)
         if account is None:
+            raise NotFoundError("Account not found")
+        return account
+
+    def get_account_for_user(self, account_id: uuid.UUID, user: User) -> Account:
+        """Staff can see any account. Customers can see only their own."""
+        account = self.get_account(account_id)
+        if user.role in STAFF_ROLES:
+            return account
+
+        customer = CustomerService(self.db).get_customer_by_user_id(user.id)
+        if customer is None or customer.id != account.customer_id:
+            # "Not found", not "forbidden", so we don't reveal the account exists.
             raise NotFoundError("Account not found")
         return account
 

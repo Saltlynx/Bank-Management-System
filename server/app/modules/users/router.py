@@ -1,13 +1,14 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 
 from app.core.dependencies import DbSession, require_role
 from app.core.enums import Role
 from app.modules.users.models import User
 from app.modules.users.schemas import UserCreate, UserRead, UserUpdate
 from app.modules.users.service import UserService
+from app.utils.pagination import PaginationParams
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -23,10 +24,9 @@ def create_user(data: UserCreate, db: DbSession, _admin: AdminUser) -> User:
 def list_users(
     db: DbSession,
     _admin: AdminUser,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    page: PaginationParams,
 ) -> list[User]:
-    return UserService(db).list_users(limit=limit, offset=offset)
+    return UserService(db).list_users(limit=page.limit, offset=page.offset)
 
 
 @router.get("/{user_id}", response_model=UserRead)

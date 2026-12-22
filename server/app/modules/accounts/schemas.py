@@ -22,3 +22,7 @@ class AccountRead(BaseModel):
     status: AccountStatus
     balance: Decimal
     created_at: datetime
+
+
+class AccountStatusUpdate(BaseModel):
+    status: AccountStatus
