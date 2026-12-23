@@ -1,5 +1,5 @@
 import { apiClient } from "../../lib/api-client";
-import type { Transaction, TransferRequest } from "./types";
+import type { CashKind, CashRequest, Transaction, TransferRequest } from "./types";
 
 export async function createTransfer(
   body: TransferRequest,
@@ -20,5 +20,16 @@ export async function fetchAccountTransactions(
     `/transactions/accounts/${accountId}`,
     { params: { limit, offset } },
   );
+  return data;
+}
+
+export async function createCashOperation(
+  kind: CashKind,
+  body: CashRequest,
+  idempotencyKey: string,
+): Promise<Transaction> {
+  const { data } = await apiClient.post<Transaction>(`/transactions/${kind}`, body, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
   return data;
 }
