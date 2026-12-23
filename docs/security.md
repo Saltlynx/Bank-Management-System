@@ -29,3 +29,7 @@
 - Single currency.
 
 This is an educational project and must never hold real customer funds.
+
+- The frontend keeps the refresh token in `localStorage`, which a cross-site
+  scripting (XSS) bug could read. An httpOnly cookie set by the backend would
+  be safer, and is planned.
