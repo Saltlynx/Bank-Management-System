@@ -4,16 +4,20 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.core.dependencies import CurrentUser, DbSession, require_permission
+from app.core.exceptions import NotFoundError
+from app.core.middleware import lookup_limiter
 from app.core.permissions import Permission
 from app.modules.accounts.models import Account
 from app.modules.accounts.schemas import (
     AccountCreate,
+    AccountLookup,
     AccountRead,
     AccountStatusUpdate,
 )
 from app.modules.accounts.service import AccountService
 from app.modules.customers.service import CustomerService
 from app.modules.users.models import User
+from app.utils.account_number import is_valid_account_number
 from app.utils.pagination import PaginationParams
 
 router = APIRouter(prefix="/accounts", tags=["Accounts"])
@@ -55,6 +59,14 @@ def list_customer_accounts(
 ) -> list[Account]:
     CustomerService(db).get_customer(customer_id)  # 404 if the customer is unknown
     return AccountService(db).list_customer_accounts(customer_id)
+
+
+@router.get("/lookup/{account_number}", response_model=AccountLookup)
+def lookup_account(account_number: str, db: DbSession, user: CurrentUser) -> Account:
+    lookup_limiter.check(str(user.id))
+    if not is_valid_account_number(account_number):
+        raise NotFoundError("Account not found")
+    return AccountService(db).get_account_by_number(account_number)
 
 
 @router.get("/{account_id}", response_model=AccountRead)

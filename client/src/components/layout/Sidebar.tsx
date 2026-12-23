@@ -16,6 +16,8 @@ export function Sidebar() {
       label: canViewAllAccounts(user.role) ? "Accounts" : "My accounts",
       end: false,
     },
+    { to: "/transfer", label: "Transfer", end: false },
+    { to: "/transactions", label: "Transactions", end: false },
   ];
 
   return (

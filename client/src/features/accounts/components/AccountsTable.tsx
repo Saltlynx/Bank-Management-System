@@ -1,6 +1,7 @@
 import { capitalize, formatDate, formatMoney } from "../../../lib/format";
 import type { Account } from "../types";
 import { AccountStatusBadge } from "./AccountStatusBadge";
+import { Link } from "react-router-dom";
 
 export function AccountsTable({ accounts }: { accounts: Account[] }) {
   return (
@@ -13,6 +14,7 @@ export function AccountsTable({ accounts }: { accounts: Account[] }) {
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 text-right font-medium">Balance</th>
             <th className="px-4 py-3 font-medium">Opened</th>
+            <th className="px-4 py-3 font-medium">Activity</th>
           </tr>
         </thead>
         <tbody>
@@ -27,6 +29,14 @@ export function AccountsTable({ accounts }: { accounts: Account[] }) {
                 {formatMoney(account.balance)}
               </td>
               <td className="px-4 py-3 text-slate-600">{formatDate(account.created_at)}</td>
+              <td className="px-4 py-3">
+                <Link
+                  to={`/transactions?account=${account.id}`}
+                  className="text-blue-600 hover:underline"
+                >
+                  History
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>

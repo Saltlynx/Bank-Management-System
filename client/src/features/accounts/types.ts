@@ -10,3 +10,8 @@ export interface Account {
   balance: string; // a decimal string such as "1250.50", never a number
   created_at: string;
 }
+
+export interface AccountLookup {
+  id: string;
+  account_number: string;
+}
