@@ -59,8 +59,11 @@ class CustomerService:
     def get_customer_by_user_id(self, user_id: uuid.UUID) -> Customer | None:
         return self.repo.get_by_user_id(user_id)
 
-    def list_customers(self, limit: int = 50, offset: int = 0) -> list[Customer]:
-        return self.repo.list(limit=limit, offset=offset)
+    def list_customers(
+        self, limit: int = 50, offset: int = 0, search: str | None = None
+    ) -> list[Customer]:
+        term = search.strip() if search else ""
+        return self.repo.list(limit=limit, offset=offset, search=term or None)
 
     def update_customer(self, customer_id: uuid.UUID, data: CustomerUpdate) -> Customer:
         customer = self.get_customer(customer_id)

@@ -27,9 +27,9 @@ export function Sidebar() {
     { to: "/statement", label: "Statement", end: false },
   ];
   if (isStaff(user.role)) {
+    links.push({ to: "/customers", label: "Customers", end: false });
     links.push({ to: "/cash", label: "Deposit / Withdraw", end: false });
   }
-
   return (
     <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white p-2 md:w-56 md:flex-col md:border-b-0 md:border-r md:p-4">
       {links.map((link) => (

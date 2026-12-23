@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DbSession, require_permission
 from app.core.exceptions import NotFoundError
@@ -33,8 +33,11 @@ def list_customers(
     db: DbSession,
     _staff: StaffUser,
     page: PaginationParams,
+    q: Annotated[str | None, Query(max_length=100)] = None,
 ) -> list[Customer]:
-    return CustomerService(db).list_customers(limit=page.limit, offset=page.offset)
+    return CustomerService(db).list_customers(
+        limit=page.limit, offset=page.offset, search=q
+    )
 
 
 # "/me" must be declared BEFORE "/{customer_id}", or FastAPI would try to

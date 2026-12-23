@@ -9,3 +9,7 @@ export function isStaff(role: Role): boolean {
 export function canViewAllAccounts(role: Role): boolean {
   return isStaff(role);
 }
+
+export function canVerifyKyc(role: Role): boolean {
+  return role === "manager" || role === "admin";
+}
