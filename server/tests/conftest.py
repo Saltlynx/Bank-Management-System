@@ -20,7 +20,11 @@ _test_url = _dev_url.set(database=TEST_DB_NAME)
 settings.DATABASE_URL = _test_url.render_as_string(hide_password=False)
 
 from app.core.database import engine, get_db  # noqa: E402
-from app.core.middleware import login_limiter, lookup_limiter  # noqa: E402
+from app.core.middleware import (  # noqa: E402
+    login_limiter,
+    lookup_limiter,
+    password_limiter,
+)
 from app.main import app  # noqa: E402
 
 
@@ -78,3 +82,4 @@ def reset_rate_limits() -> None:
     """Every test starts with fresh rate-limit counters."""
     login_limiter.reset()
     lookup_limiter.reset()
+    password_limiter.reset()
