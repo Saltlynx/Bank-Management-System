@@ -26,3 +26,12 @@ class AccountRead(BaseModel):
 
 class AccountStatusUpdate(BaseModel):
     status: AccountStatus
+
+
+class AccountLookup(BaseModel):
+    """The minimum needed to send money to an account. Nothing else is exposed."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    account_number: str

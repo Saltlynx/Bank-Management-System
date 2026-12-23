@@ -91,3 +91,5 @@ def rate_limit(limiter: RateLimiter) -> Callable[[Request], None]:
 # 10 login attempts per minute per client address.
 login_limiter = RateLimiter(max_requests=10, window_seconds=60)
 login_rate_limit = rate_limit(login_limiter)
+# 30 account-number lookups per minute per user.
+lookup_limiter = RateLimiter(max_requests=30, window_seconds=60)
