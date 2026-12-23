@@ -3,7 +3,7 @@ from typing import NoReturn
 from sqlalchemy.orm import Session
 
 from app.core.enums import AuditAction
-from app.core.exceptions import UnauthorizedError
+from app.core.exceptions import AppError, UnauthorizedError
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -17,6 +17,7 @@ from app.modules.audit.service import AuditService
 from app.modules.auth.schemas import TokenResponse
 from app.modules.users.models import User
 from app.modules.users.service import UserService
+from app.utils.validators import password_problems
 
 # Checked when the email doesn't exist, so response time doesn't reveal
 # which emails are registered.
@@ -58,6 +59,28 @@ class AuthService:
         if user is None:
             raise UnauthorizedError("Invalid or expired token")
         return self._issue_tokens(user)
+
+    def change_password(
+        self, user: User, current_password: str, new_password: str
+    ) -> None:
+        # A plain 400, not 401: the frontend treats 401 as "token expired".
+        if not verify_password(current_password, user.password_hash):
+            raise AppError("Current password is incorrect")
+        if new_password == current_password:
+            raise AppError("The new password must be different from the current one")
+
+        problems = password_problems(new_password, email=user.email)
+        if problems:
+            raise AppError("; ".join(problems))
+
+        user.password_hash = hash_password(new_password)
+        self.audit.record(
+            AuditAction.PASSWORD_CHANGED,
+            user_id=user.id,
+            entity_type="user",
+            entity_id=user.id,
+        )
+        self.db.commit()
 
     def _fail_login(self, email: str, user: User | None = None) -> NoReturn:
         """Record the failed attempt (it has no other effect), then reject."""

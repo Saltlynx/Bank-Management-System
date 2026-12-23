@@ -60,3 +60,4 @@ class AuditAction(StrEnum):
     DEPOSIT = "transaction.deposit"
     WITHDRAWAL = "transaction.withdrawal"
     TRANSFER = "transaction.transfer"
+    PASSWORD_CHANGED = "auth.password_changed"

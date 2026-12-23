@@ -17,6 +17,8 @@ import { ProtectedRoute } from "../features/auth/components/ProtectedRoute";
 import LoginPage from "../features/auth/pages/LoginPage";
 import DashboardPage from "../features/dashboard/pages/DashboardPage";
 
+import SecurityCenterPage from "../features/security/pages/SecurityCenterPage";
+
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   {
@@ -31,6 +33,7 @@ export const router = createBrowserRouter([
           { path: "/transfer", element: <TransferPage /> },
           { path: "/transactions", element: <TransactionsPage /> },
           { path: "/statement", element: <StatementPage /> },
+          { path: "/security", element: <SecurityCenterPage /> },
           {
             element: <StaffRoute />,
             children: [

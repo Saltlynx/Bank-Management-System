@@ -86,3 +86,8 @@ def test_user_read_never_exposes_password_hash(db: Session) -> None:
 
     assert "password_hash" not in data
     assert "password" not in data
+
+
+def test_weak_password_is_rejected_by_schema() -> None:
+    with pytest.raises(ValidationError):
+        make_user_data(password="alllowercase")

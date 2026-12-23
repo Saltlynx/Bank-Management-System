@@ -1,9 +1,11 @@
 import uuid
 from datetime import datetime
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.core.enums import Role
+from app.utils.validators import password_problems
 
 
 class UserCreate(BaseModel):
@@ -11,6 +13,13 @@ class UserCreate(BaseModel):
     full_name: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=8, max_length=128)
     role: Role = Role.CUSTOMER
+
+    @model_validator(mode="after")
+    def password_must_be_strong(self) -> Self:
+        problems = password_problems(self.password, email=str(self.email))
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
 
 
 class UserRead(BaseModel):

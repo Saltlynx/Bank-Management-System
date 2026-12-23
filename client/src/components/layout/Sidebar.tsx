@@ -25,7 +25,9 @@ export function Sidebar() {
     { to: "/transfer", label: "Transfer", end: false },
     { to: "/transactions", label: "Transactions", end: false },
     { to: "/statement", label: "Statement", end: false },
+    { to: "/security", label: "Security", end: false },
   ];
+
   if (isStaff(user.role)) {
     links.push({ to: "/customers", label: "Customers", end: false });
     links.push({ to: "/cash", label: "Deposit / Withdraw", end: false });
