@@ -40,3 +40,10 @@ export function formatDateTime(iso: string): string {
     minute: "2-digit",
   });
 }
+
+// Today (UTC) plus an offset in days, as "YYYY-MM-DD".
+export function utcDate(offsetDays = 0): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + offsetDays);
+  return date.toISOString().slice(0, 10);
+}

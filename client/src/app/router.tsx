@@ -3,6 +3,10 @@ import { Navigate, createBrowserRouter } from "react-router-dom";
 import TransactionsPage from "../features/transactions/pages/TransactionsPage";
 import TransferPage from "../features/transactions/pages/TransferPage";
 
+import { StaffRoute } from "../features/auth/components/StaffRoute";
+import StatementPage from "../features/reports/pages/StatementPage";
+import CashPage from "../features/transactions/pages/CashPage";
+
 import { AppLayout } from "../components/layout/AppLayout";
 import AccountsPage from "../features/accounts/pages/AccountsPage";
 import { ProtectedRoute } from "../features/auth/components/ProtectedRoute";
@@ -22,6 +26,11 @@ export const router = createBrowserRouter([
           { path: "/accounts", element: <AccountsPage /> },
           { path: "/transfer", element: <TransferPage /> },
           { path: "/transactions", element: <TransactionsPage /> },
+          { path: "/statement", element: <StatementPage /> },
+          {
+            element: <StaffRoute />,
+            children: [{ path: "/cash", element: <CashPage /> }],
+          },
         ],
       },
     ],

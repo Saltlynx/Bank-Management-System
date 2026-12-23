@@ -20,3 +20,11 @@ export interface TransferRequest {
   amount: string;
   description: string;
 }
+
+export type CashKind = "deposit" | "withdraw";
+
+export interface CashRequest {
+  account_id: string;
+  amount: string;
+  description: string;
+}
