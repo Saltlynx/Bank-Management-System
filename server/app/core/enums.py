@@ -67,6 +67,8 @@ class AuditAction(StrEnum):
     ACCOUNT_LOCKED = "auth.account_locked"
     ACCOUNT_UNLOCKED = "user.unlocked"
     REFRESH_REUSE = "auth.refresh_reuse_detected"
+    PASSWORD_RESET_REQUESTED = "auth.password_reset_requested"
+    PASSWORD_RESET = "auth.password_reset"
 
 
 class NotificationType(StrEnum):
@@ -76,3 +78,9 @@ class NotificationType(StrEnum):
     KYC_REJECTED = "kyc.rejected"
     MONEY_IN = "money.in"
     MONEY_OUT = "money.out"
+
+
+class OtpPurpose(StrEnum):
+    PASSWORD_RESET = "password_reset"
+    ACTIVATION = "activation"
+    STEP_UP = "step_up"

@@ -21,10 +21,13 @@ settings.DATABASE_URL = _test_url.render_as_string(hide_password=False)
 
 from app.core.database import engine, get_db  # noqa: E402
 from app.core.middleware import (  # noqa: E402
+    forgot_limiter,
     login_limiter,
     lookup_limiter,
     password_limiter,
+    reset_limiter,
 )
+from app.integrations import email as email_sender  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -83,3 +86,17 @@ def reset_rate_limits() -> None:
     login_limiter.reset()
     lookup_limiter.reset()
     password_limiter.reset()
+    forgot_limiter.reset()
+    reset_limiter.reset()
+
+
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, str]]:
+    """No test sends real email. Messages land here as (to, subject, body)."""
+    sent: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(
+        email_sender,
+        "send_email",
+        lambda to, subject, body: sent.append((to, subject, body)),
+    )
+    return sent

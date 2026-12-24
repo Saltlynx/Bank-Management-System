@@ -20,8 +20,13 @@ import DashboardPage from "../features/dashboard/pages/DashboardPage";
 import SecurityCenterPage from "../features/security/pages/SecurityCenterPage";
 import NotificationsPage from "../features/notifications/pages/NotificationsPage";
 
+import ForgotPasswordPage from "../features/auth/pages/ForgotPasswordPage";
+import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
+
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
   {
     element: <ProtectedRoute />,
     children: [

@@ -6,6 +6,19 @@ class Settings(BaseSettings):
     APP_VERSION: str = "0.1.0"
     DEBUG: bool = False
     CURRENCY_CODE: str = "ETB"
+    BANK_NAME: str = "Demo Bank"
+
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_STARTTLS: bool = False
+    EMAIL_FROM: str = "no-reply@bank.local"
+
+    OTP_LENGTH: int = 6
+    OTP_TTL_MINUTES: int = 10
+    OTP_MAX_ATTEMPTS: int = 5
+    OTP_RESEND_SECONDS: int = 60
     LOG_LEVEL: str = "INFO"
 
     DATABASE_URL: str
