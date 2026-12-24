@@ -61,3 +61,8 @@ class AuditAction(StrEnum):
     WITHDRAWAL = "transaction.withdrawal"
     TRANSFER = "transaction.transfer"
     PASSWORD_CHANGED = "auth.password_changed"
+    LOGOUT = "auth.logout"
+    LOGOUT_ALL = "auth.logout_all"
+    ACCOUNT_LOCKED = "auth.account_locked"
+    ACCOUNT_UNLOCKED = "user.unlocked"
+    REFRESH_REUSE = "auth.refresh_reuse_detected"

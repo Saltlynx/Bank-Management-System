@@ -39,3 +39,8 @@ def update_user(
     user_id: uuid.UUID, data: UserUpdate, db: DbSession, admin: AdminUser
 ) -> User:
     return UserService(db).update_user(user_id, data, acting_user=admin)
+
+
+@router.post("/{user_id}/unlock", response_model=UserRead)
+def unlock_user(user_id: uuid.UUID, db: DbSession, admin: AdminUser) -> User:
+    return UserService(db).unlock_user(user_id, admin)

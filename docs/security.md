@@ -33,3 +33,8 @@ This is an educational project and must never hold real customer funds.
 - The frontend keeps the refresh token in `localStorage`, which a cross-site
   scripting (XSS) bug could read. An httpOnly cookie set by the backend would
   be safer, and is planned.
+
+- Account lockout (5 wrong passwords, 15 minutes), with admin unlock
+- Login sessions: logout, logout-all, and password change end the affected sessions
+- Refresh token rotation, with reuse detection that revokes the session
+- Idle timeout with a one-minute warning

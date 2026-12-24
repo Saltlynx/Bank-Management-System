@@ -95,3 +95,17 @@ class UserService:
         self.db.commit()
         self.db.refresh(user)
         return user
+
+    def unlock_user(self, user_id: uuid.UUID, acting_user: User) -> User:
+        user = self.get_user(user_id)
+        user.failed_login_count = 0
+        user.locked_until = None
+        AuditService(self.db).record(
+            AuditAction.ACCOUNT_UNLOCKED,
+            user_id=acting_user.id,
+            entity_type="user",
+            entity_id=user.id,
+        )
+        self.db.commit()
+        self.db.refresh(user)
+        return user

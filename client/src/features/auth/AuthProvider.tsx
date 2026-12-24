@@ -3,12 +3,17 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 
 import { setSessionExpiredHandler } from "../../lib/api-client";
 import { tokens } from "../../lib/tokens";
-import { fetchMe, login as loginRequest } from "./api";
+import {
+  fetchMe,
+  login as loginRequest,
+  logout as logoutRequest,
+} from "./api";
 import { AuthContext, type AuthContextValue, type AuthStatus } from "./auth-context";
 import type { LoginRequest, User } from "./types";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<AuthStatus>(() =>
     tokens.getRefresh() ? "loading" : "unauthenticated",
@@ -16,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback(() => {
     tokens.clear();
-    queryClient.clear(); // never show one user's cached data to the next
+    queryClient.clear(); // Never show one user's cached data to the next.
     setUser(null);
     setStatus("unauthenticated");
   }, [queryClient]);
@@ -24,17 +29,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // If the API client cannot refresh the token, end the session.
   useEffect(() => {
     setSessionExpiredHandler(clearSession);
+
     return () => setSessionExpiredHandler(null);
   }, [clearSession]);
 
-  // On page load: if a refresh token exists, restore the session.
-  // The access token is gone after a reload, so this request gets a 401,
-  // and the API client refreshes the token and retries it by itself.
+  // On page load, restore the session if a refresh token exists.
   useEffect(() => {
     if (!tokens.getRefresh()) {
       return;
     }
+
     let cancelled = false;
+
     fetchMe()
       .then((me) => {
         if (!cancelled) {
@@ -47,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           clearSession();
         }
       });
+
     return () => {
       cancelled = true;
     };
@@ -54,7 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (credentials: LoginRequest) => {
     const response = await loginRequest(credentials);
+
     tokens.set(response.access_token, response.refresh_token);
+
     try {
       setUser(await fetchMe());
       setStatus("authenticated");
@@ -64,9 +73,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Tell the server first so the session is revoked, then clear the browser.
+  const logout = useCallback(() => {
+    logoutRequest()
+      .catch(() => undefined)
+      .finally(clearSession);
+  }, [clearSession]);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status, login, logout: clearSession }),
-    [user, status, login, clearSession],
+    () => ({ user, status, login, logout }),
+    [user, status, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
