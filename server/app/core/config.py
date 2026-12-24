@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Bank Management System API"
     APP_VERSION: str = "0.1.0"
     DEBUG: bool = False
+    CURRENCY_CODE: str = "ETB"
     LOG_LEVEL: str = "INFO"
 
     DATABASE_URL: str

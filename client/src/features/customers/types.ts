@@ -1,4 +1,4 @@
-export type KycStatus = "pending" | "verified" | "rejected";
+export type KycStatus = "pending" | "submitted" | "verified" | "rejected";
 
 export interface Customer {
   id: string;
@@ -10,6 +10,9 @@ export interface Customer {
   phone: string;
   address: string;
   kyc_status: KycStatus;
+  kyc_submitted_by: string | null;
+  kyc_reviewed_by: string | null;
+  kyc_note: string | null;
   created_at: string;
 }
 

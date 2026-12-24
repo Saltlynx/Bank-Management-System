@@ -19,3 +19,13 @@
 ## Known limits
 - The live hub lives in one server process. Several processes need Redis (Step 78).
 - The bell also refreshes every 60 seconds, in case the stream is down.
+
+## Events (Step 54b)
+- A teller submits a customer for verification: every active manager and admin
+  (everyone with the verify-KYC permission) gets "Verification needed".
+- A reviewer verifies or rejects: the teller who submitted gets the decision,
+  including the reviewer's note.
+- A deposit, withdrawal or transfer: the owner of each affected account gets
+  "Cash deposit", "Cash withdrawal", "Money received" or "Money sent", with the
+  last four digits of the account and the new balance.
+- Customers without an online login are skipped.

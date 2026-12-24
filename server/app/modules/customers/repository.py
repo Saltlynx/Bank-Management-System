@@ -3,6 +3,7 @@ import uuid
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.enums import KYCStatus
 from app.modules.customers.models import Customer
 
 
@@ -27,18 +28,28 @@ class CustomerRepository:
         return self.db.scalar(select(Customer).where(Customer.user_id == user_id))
 
     def list(
-        self, limit: int, offset: int, search: str | None = None
+        self,
+        limit: int,
+        offset: int,
+        search: str | None = None,
+        phone_digits: str | None = None,
+        kyc_status: KYCStatus | None = None,
     ) -> list[Customer]:
         query = select(Customer)
         if search:
             pattern = _like_pattern(search)
             full_name = func.concat(Customer.first_name, " ", Customer.last_name)
-            query = query.where(
-                or_(
-                    full_name.ilike(pattern, escape="\\"),
-                    Customer.national_id.ilike(pattern, escape="\\"),
-                )
-            )
+            conditions = [
+                full_name.ilike(pattern, escape="\\"),
+                Customer.national_id.ilike(pattern, escape="\\"),
+            ]
+            if phone_digits:
+                phone_pattern = _like_pattern(phone_digits)
+                conditions.append(Customer.phone.ilike(phone_pattern, escape="\\"))
+            query = query.where(or_(*conditions))
+        if kyc_status is not None:
+            query = query.where(Customer.kyc_status == kyc_status)
+
         query = (
             query.order_by(Customer.created_at, Customer.id).limit(limit).offset(offset)
         )

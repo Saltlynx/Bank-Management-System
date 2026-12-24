@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import CurrentUser, DbSession, require_permission
+from app.core.enums import KYCStatus
 from app.core.exceptions import NotFoundError
 from app.core.permissions import Permission
 from app.modules.customers.models import Customer
@@ -34,9 +35,10 @@ def list_customers(
     _staff: StaffUser,
     page: PaginationParams,
     q: Annotated[str | None, Query(max_length=100)] = None,
+    kyc_status: KYCStatus | None = None,
 ) -> list[Customer]:
     return CustomerService(db).list_customers(
-        limit=page.limit, offset=page.offset, search=q
+        limit=page.limit, offset=page.offset, search=q, kyc_status=kyc_status
     )
 
 
@@ -65,6 +67,13 @@ def update_customer(
     return CustomerService(db).update_customer(customer_id, data)
 
 
+@router.post("/{customer_id}/submit-kyc", response_model=CustomerRead)
+def submit_for_verification(
+    customer_id: uuid.UUID, db: DbSession, staff: StaffUser
+) -> Customer:
+    return CustomerService(db).submit_for_verification(customer_id, staff)
+
+
 @router.patch("/{customer_id}/kyc", response_model=CustomerRead)
 def set_kyc_status(
     customer_id: uuid.UUID,
@@ -73,5 +82,5 @@ def set_kyc_status(
     manager: ManagerUser,
 ) -> Customer:
     return CustomerService(db).set_kyc_status(
-        customer_id, data.kyc_status, acting_user=manager
+        customer_id, data.kyc_status, acting_user=manager, note=data.note
     )

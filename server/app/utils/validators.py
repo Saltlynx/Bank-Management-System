@@ -58,3 +58,29 @@ def password_problems(password: str, *, email: str | None = None) -> list[str]:
             problems.append("The password must not contain your email name")
 
     return problems
+
+
+# Ethiopian mobile numbers: 09XXXXXXXX or 07XXXXXXXX, with or without +251.
+_ETHIOPIAN_MOBILE = re.compile(r"(?:\+251|00251|251|0)?([79]\d{8})")
+
+
+def normalize_phone(value: str) -> str | None:
+    """Return "+2519XXXXXXXX", or None if this is not an Ethiopian mobile number."""
+    cleaned = re.sub(r"[\s\-().]", "", value)
+    match = _ETHIOPIAN_MOBILE.fullmatch(cleaned)
+    return f"+251{match.group(1)}" if match else None
+
+
+def phone_search_digits(text: str) -> str | None:
+    """Digits to look for when the search text looks like a (partial) phone number.
+
+    "0911223344", "+251 911 223 344" and "911223344" all give "911223344".
+    """
+    if not re.fullmatch(r"[+\d\s\-()]+", text):
+        return None
+    digits = re.sub(r"\D", "", text)
+    for prefix in ("00251", "251", "0"):
+        if digits.startswith(prefix) and len(digits) > len(prefix):
+            digits = digits[len(prefix) :]
+            break
+    return digits if len(digits) >= 3 else None
