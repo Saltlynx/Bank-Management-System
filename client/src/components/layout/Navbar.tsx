@@ -1,5 +1,6 @@
-import { Badge } from "../ui/Badge";
+import { NotificationBell } from "../../features/notifications/components/NotificationBell";
 import { useAuth } from "../../features/auth/hooks";
+import { Badge } from "../ui/Badge";
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -10,6 +11,7 @@ export function Navbar() {
       <div className="flex items-center gap-3">
         <span className="hidden text-sm text-slate-600 sm:inline">{user?.full_name}</span>
         {user && <Badge tone="blue">{user.role}</Badge>}
+        <NotificationBell />
         <button
           type="button"
           onClick={logout}

@@ -1,8 +1,10 @@
 import uuid
+from collections.abc import Collection, Sequence
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.enums import Role
 from app.modules.users.models import User
 
 
@@ -15,6 +17,14 @@ class UserRepository:
 
     def get_by_email(self, email: str) -> User | None:
         return self.db.scalar(select(User).where(User.email == email))
+
+    def list_active_by_roles(self, roles: Collection[Role]) -> Sequence[User]:
+        query = (
+            select(User)
+            .where(User.role.in_(roles), User.is_active.is_(True))
+            .order_by(User.created_at, User.id)
+        )
+        return list(self.db.scalars(query))
 
     def list(self, limit: int, offset: int) -> list[User]:
         # "id" is a tie-breaker so pages never overlap or skip rows.

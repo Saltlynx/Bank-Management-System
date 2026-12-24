@@ -12,6 +12,7 @@ from app.modules.ledger import models as ledger_models  # noqa: F401
 from app.modules.transactions import models as transactions_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
 from app.modules.auth import models as auth_models  # noqa: F401
+from app.modules.notifications import models as notifications_models  # noqa: F401
 
 config = context.config
 
