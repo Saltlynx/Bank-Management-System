@@ -1,9 +1,10 @@
 import uuid
+from collections.abc import Collection, Sequence
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.enums import AuditAction
+from app.core.enums import AuditAction, Role
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.core.security import hash_password
 from app.modules.audit.service import AuditService
@@ -58,6 +59,9 @@ class UserService:
 
     def list_users(self, limit: int = 50, offset: int = 0) -> list[User]:
         return self.repo.list(limit=limit, offset=offset)
+
+    def list_active_by_roles(self, roles: Collection[Role]) -> Sequence[User]:
+        return self.repo.list_active_by_roles(roles)
 
     def update_user(
         self, user_id: uuid.UUID, data: UserUpdate, acting_user: User

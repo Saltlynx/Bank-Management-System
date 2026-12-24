@@ -40,6 +40,14 @@ async function refreshAccessToken(): Promise<string> {
   return data.access_token;
 }
 
+// One shared refresh, used by the interceptor below and by live streams.
+export function refreshSession(): Promise<string> {
+  refreshPromise ??= refreshAccessToken().finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
 const NO_REFRESH_PATHS = ["/auth/login", "/auth/refresh"];
 
 apiClient.interceptors.response.use(
@@ -55,10 +63,7 @@ apiClient.interceptors.response.use(
 
     let newToken: string;
     try {
-      refreshPromise ??= refreshAccessToken().finally(() => {
-        refreshPromise = null;
-      });
-      newToken = await refreshPromise;
+      newToken = await refreshSession();
     } catch {
       tokens.clear();
       onSessionExpired?.();

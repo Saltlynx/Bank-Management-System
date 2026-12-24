@@ -1,0 +1,21 @@
+# Notifications
+
+## How they work
+- A notification is a row for one user. Services create it in the same database
+  transaction as the event that caused it.
+- After a successful commit, the server pushes a small message to the user's open
+  browser tabs. The browser then refreshes its list. A rolled-back event sends nothing.
+- The browser reads the stream with `fetch` and an `Authorization` header, so the
+  access token never appears in a URL.
+- The stream closes every 20 minutes. The client reconnects, which re-checks that
+  the user and session are still valid.
+
+## Rules
+- Users see only their own notifications. Anyone else's returns `404`.
+- Notification text must never contain passwords, OTP codes, tokens or full account numbers.
+- `data.link` may hold an in-app path such as `/customers/<id>`. The client ignores
+  any link that does not start with a single `/`.
+
+## Known limits
+- The live hub lives in one server process. Several processes need Redis (Step 78).
+- The bell also refreshes every 60 seconds, in case the stream is down.
