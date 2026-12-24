@@ -2,9 +2,11 @@ import { Link, useParams } from "react-router-dom";
 
 import { getErrorMessage } from "../../../lib/errors";
 import { formatCalendarDate, formatDate } from "../../../lib/format";
+import { formatPhone } from "../../../lib/phone";
 import { AccountsTable } from "../../accounts/components/AccountsTable";
 import { KycControl } from "../components/KycControl";
 import { OpenAccountForm } from "../components/OpenAccountForm";
+import { SubmitForVerificationButton } from "../components/SubmitForVerificationButton";
 import { useCustomer, useCustomerAccounts } from "../hooks";
 
 export default function CustomerDetailPage() {
@@ -27,7 +29,7 @@ export default function CustomerDetailPage() {
   const details = [
     { label: "National ID", value: c.national_id },
     { label: "Date of birth", value: formatCalendarDate(c.date_of_birth) },
-    { label: "Phone", value: c.phone },
+    { label: "Phone", value: formatPhone(c.phone) },
     { label: "Address", value: c.address },
     { label: "Registered", value: formatDate(c.created_at) },
     { label: "Online login", value: c.user_id ? "Linked" : "None" },
@@ -54,8 +56,11 @@ export default function CustomerDetailPage() {
       </dl>
 
       <div>
-        <h2 className="mb-2 text-lg font-semibold text-slate-800">Identity verification (KYC)</h2>
+        <h2 className="mb-2 text-lg font-semibold text-slate-800">
+          Identity verification (KYC)
+        </h2>
         <KycControl customer={c} />
+        <SubmitForVerificationButton customer={c} />
       </div>
 
       <div className="space-y-4">

@@ -23,3 +23,8 @@ Permissions are defined in one place: `server/app/core/permissions.py`.
 - Creates, edits and deactivates users
 - Reads the audit log
 - Cannot deactivate or change the role of their own account
+
+
+- Teller: submits customers for identity verification and is told the decision
+- Manager and admin: review submitted customers (verify or reject, with a note)
+  and can also verify directly

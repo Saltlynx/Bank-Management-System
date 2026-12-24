@@ -10,6 +10,7 @@ class Role(StrEnum):
 
 class KYCStatus(StrEnum):
     PENDING = "pending"
+    SUBMITTED = "submitted"
     VERIFIED = "verified"
     REJECTED = "rejected"
 

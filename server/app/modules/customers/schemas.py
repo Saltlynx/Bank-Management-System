@@ -4,8 +4,16 @@ from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.enums import KYCStatus
+from app.utils.validators import normalize_phone
 
-PHONE_PATTERN = r"^\+?[0-9]{7,15}$"
+PHONE_HELP = "Enter an Ethiopian mobile number, for example 0911223344"
+
+
+def _clean_phone(value: str) -> str:
+    normalized = normalize_phone(value)
+    if normalized is None:
+        raise ValueError(PHONE_HELP)
+    return normalized
 
 
 class CustomerCreate(BaseModel):
@@ -14,8 +22,13 @@ class CustomerCreate(BaseModel):
     last_name: str = Field(min_length=1, max_length=100)
     date_of_birth: date
     national_id: str = Field(min_length=5, max_length=50)
-    phone: str = Field(pattern=PHONE_PATTERN)
+    phone: str = Field(max_length=30)
     address: str = Field(min_length=1, max_length=500)
+
+    @field_validator("phone")
+    @classmethod
+    def phone_must_be_valid(cls, value: str) -> str:
+        return _clean_phone(value)
 
     @field_validator("date_of_birth")
     @classmethod
@@ -33,8 +46,13 @@ class CustomerUpdate(BaseModel):
 
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=100)
-    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+    phone: str | None = Field(default=None, max_length=30)
     address: str | None = Field(default=None, min_length=1, max_length=500)
+
+    @field_validator("phone")
+    @classmethod
+    def phone_must_be_valid(cls, value: str | None) -> str | None:
+        return None if value is None else _clean_phone(value)
 
 
 class CustomerRead(BaseModel):
@@ -49,8 +67,12 @@ class CustomerRead(BaseModel):
     phone: str
     address: str
     kyc_status: KYCStatus
+    kyc_submitted_by: uuid.UUID | None
+    kyc_reviewed_by: uuid.UUID | None
+    kyc_note: str | None
     created_at: datetime
 
 
 class KYCStatusUpdate(BaseModel):
     kyc_status: KYCStatus
+    note: str | None = Field(default=None, max_length=255)
