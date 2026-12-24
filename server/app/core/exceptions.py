@@ -49,6 +49,14 @@ class ConflictError(AppError):
         super().__init__(message)
 
 
+class AccountLockedError(AppError):
+    status_code = 423
+    code = "account_locked"
+
+    def __init__(self, message: str = "Account is temporarily locked") -> None:
+        super().__init__(message)
+
+
 class TooManyRequestsError(AppError):
     status_code = 429
     code = "too_many_requests"

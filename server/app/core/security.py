@@ -43,22 +43,31 @@ def _create_token(
     token_type: TokenType,
     expires_delta: timedelta,
     extra_claims: dict[str, Any] | None = None,
+    jti: str | None = None,
 ) -> str:
     now = datetime.now(UTC)
+
     payload: dict[str, Any] = {
         **(extra_claims or {}),
         "sub": subject,
         "type": token_type,
-        "jti": uuid.uuid4().hex,
+        "jti": jti or uuid.uuid4().hex,
         "iat": now,
         "exp": now + expires_delta,
     }
-    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+    return jwt.encode(
+        payload,
+        settings.SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
 
 
 def create_access_token(
-    subject: str, extra_claims: dict[str, Any] | None = None
+    subject: str,
+    extra_claims: dict[str, Any] | None = None,
 ) -> str:
+    """Create a short-lived access token."""
     return _create_token(
         subject,
         "access",
@@ -67,11 +76,18 @@ def create_access_token(
     )
 
 
-def create_refresh_token(subject: str) -> str:
+def create_refresh_token(
+    subject: str,
+    extra_claims: dict[str, Any] | None = None,
+    jti: str | None = None,
+) -> str:
+    """Create a long-lived refresh token."""
     return _create_token(
         subject,
         "refresh",
         timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        extra_claims,
+        jti,
     )
 
 
@@ -89,6 +105,7 @@ def decode_token(token: str, expected_type: TokenType) -> dict[str, Any]:
 
     if payload["type"] != expected_type:
         raise UnauthorizedError("Invalid token type")
+
     return payload
 
 
