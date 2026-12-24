@@ -14,3 +14,17 @@ export async function fetchMe(): Promise<User> {
 export async function logout(): Promise<void> {
   await apiClient.post("/auth/logout");
 }
+
+export async function forgotPassword(email: string): Promise<void> {
+  await apiClient.post("/auth/forgot-password", { email });
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  code: string;
+  new_password: string;
+}
+
+export async function resetPassword(body: ResetPasswordRequest): Promise<void> {
+  await apiClient.post("/auth/reset-password", body);
+}

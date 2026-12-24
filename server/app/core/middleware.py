@@ -95,3 +95,8 @@ login_rate_limit = rate_limit(login_limiter)
 lookup_limiter = RateLimiter(max_requests=30, window_seconds=60)
 # 5 password-change attempts per 5 minutes per user.
 password_limiter = RateLimiter(max_requests=5, window_seconds=300)
+# Password reset: 5 code requests and 10 attempts per 15 minutes per address.
+forgot_limiter = RateLimiter(max_requests=5, window_seconds=900)
+forgot_rate_limit = rate_limit(forgot_limiter)
+reset_limiter = RateLimiter(max_requests=10, window_seconds=900)
+reset_rate_limit = rate_limit(reset_limiter)

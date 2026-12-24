@@ -6,8 +6,13 @@ from typing import Any, NoReturn
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.enums import AuditAction
-from app.core.exceptions import AccountLockedError, AppError, UnauthorizedError
+from app.core.enums import AuditAction, OtpPurpose
+from app.core.exceptions import (
+    AccountLockedError,
+    AppError,
+    TooManyRequestsError,
+    UnauthorizedError,
+)
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -21,6 +26,7 @@ from app.modules.audit.service import AuditService
 from app.modules.auth.models import LoginSession
 from app.modules.auth.repository import SessionRepository
 from app.modules.auth.schemas import TokenResponse
+from app.modules.otp.service import INVALID_CODE_MESSAGE, OtpService
 from app.modules.users.models import User
 from app.modules.users.service import UserService
 from app.utils.validators import password_problems
@@ -241,6 +247,54 @@ class AuthService:
         self.sessions.revoke_all(user.id, datetime.now(UTC), except_id=keep)
         self.audit.record(
             AuditAction.PASSWORD_CHANGED,
+            user_id=user.id,
+            entity_type="user",
+            entity_id=user.id,
+        )
+        self.db.commit()
+
+    # ---------- forgotten password ----------
+
+    def request_password_reset(self, email: str) -> tuple[str, str] | None:
+        """Return (email address, code) to send, or None.
+
+        The caller answers the same way in both cases, so nobody can learn
+        which emails are registered.
+        """
+        user = self.users.get_user_by_email(email)
+        if user is None or not user.is_active:
+            return None
+        try:
+            code = OtpService(self.db).issue(user.id, OtpPurpose.PASSWORD_RESET)
+        except TooManyRequestsError:
+            return None  # a code was sent a moment ago
+
+        self.audit.record(
+            AuditAction.PASSWORD_RESET_REQUESTED,
+            user_id=user.id,
+            entity_type="user",
+            entity_id=user.id,
+        )
+        self.db.commit()
+        return user.email, code
+
+    def reset_password(self, email: str, code: str, new_password: str) -> None:
+        # Check the password first, so a weak one does not use up the code.
+        problems = password_problems(new_password, email=email)
+        if problems:
+            raise AppError("; ".join(problems))
+
+        user = self.users.get_user_by_email(email)
+        if user is None or not user.is_active:
+            raise AppError(INVALID_CODE_MESSAGE)
+        OtpService(self.db).verify(user.id, OtpPurpose.PASSWORD_RESET, code)
+
+        user.password_hash = hash_password(new_password)
+        user.failed_login_count = 0
+        user.locked_until = None  # the owner proved they control the email
+        self.sessions.revoke_all(user.id, datetime.now(UTC))
+        self.audit.record(
+            AuditAction.PASSWORD_RESET,
             user_id=user.id,
             entity_type="user",
             entity_id=user.id,
