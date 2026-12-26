@@ -2,6 +2,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request
 
 from app.core.dependencies import AccessPayload, CurrentUser, DbSession
 from app.core.middleware import (
+    activate_rate_limit,
     forgot_rate_limit,
     login_rate_limit,
     password_limiter,
@@ -9,6 +10,7 @@ from app.core.middleware import (
 )
 from app.integrations import email as email_sender
 from app.modules.auth.schemas import (
+    ActivateRequest,
     ChangePasswordRequest,
     ForgotPasswordRequest,
     ForgotPasswordResponse,
@@ -100,3 +102,12 @@ def forgot_password(
 )
 def reset_password(data: ResetPasswordRequest, db: DbSession) -> None:
     AuthService(db).reset_password(data.email, data.code, data.new_password)
+
+
+@router.post(
+    "/activate",
+    status_code=204,
+    dependencies=[Depends(activate_rate_limit)],
+)
+def activate(data: ActivateRequest, db: DbSession) -> None:
+    AuthService(db).activate_account(data.email, data.code, data.password)

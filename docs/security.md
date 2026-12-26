@@ -38,3 +38,9 @@ This is an educational project and must never hold real customer funds.
 - Login sessions: logout, logout-all, and password change end the affected sessions
 - Refresh token rotation, with reuse detection that revokes the session
 - Idle timeout with a one-minute warning
+
+- Customer activation: staff register an email, the customer proves they own it
+  with a one-time code and chooses their own password. Staff never see it.
+- Step-up confirmation for customer transfers of 10,000 or more. The emailed code
+  is bound to the exact source, destination and amount, works once, and is saved
+  as used only if the transfer itself succeeds.

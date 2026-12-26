@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.enums import AuditAction, KYCStatus, NotificationType, Role
+from app.core.enums import AuditAction, KYCStatus, NotificationType, OtpPurpose, Role
 from app.core.exceptions import AppError, ConflictError, NotFoundError
 from app.core.permissions import Permission, has_permission
 from app.modules.audit.service import AuditService
@@ -11,6 +11,7 @@ from app.modules.customers.models import Customer
 from app.modules.customers.repository import CustomerRepository
 from app.modules.customers.schemas import CustomerCreate, CustomerUpdate
 from app.modules.notifications.service import NotificationService
+from app.modules.otp.service import OtpService
 from app.modules.users.models import User
 from app.modules.users.service import UserService
 from app.utils.validators import phone_search_digits
@@ -44,6 +45,7 @@ class CustomerService:
             national_id=national_id,
             phone=data.phone,
             address=data.address.strip(),
+            email=data.email.lower() if data.email else None,
         )
 
         try:
@@ -89,11 +91,53 @@ class CustomerService:
         changes = data.model_dump(exclude_unset=True, exclude_none=True)
 
         for field, value in changes.items():
-            setattr(customer, field, value.strip() if field != "phone" else value)
+            if field == "email":
+                value = value.lower()
+            elif field != "phone":
+                value = value.strip()
+            setattr(customer, field, value)
 
         self.db.commit()
         self.db.refresh(customer)
         return customer
+
+    def prepare_activation(
+        self, customer_id: uuid.UUID, acting_user: User
+    ) -> tuple[str, str, str]:
+        """Create (or reuse) the inactive login and a code. Commits.
+
+        Returns (email, full name, code) for the caller to send.
+        """
+        customer = self.get_customer(customer_id)
+        # Lock the row, so two tellers cannot create two logins at once.
+        self.db.refresh(customer, with_for_update=True)
+
+        if not customer.email:
+            raise AppError("Add the customer's email address first")
+        if customer.kyc_status != KYCStatus.VERIFIED:
+            raise AppError("The customer's identity must be verified first")
+
+        users = UserService(self.db)
+        name = f"{customer.first_name} {customer.last_name}"
+
+        if customer.user_id is None:
+            user = users.create_pending_customer_login(customer.email, name)
+            customer.user_id = user.id
+        else:
+            user = users.get_user(customer.user_id)
+            if user.is_active:
+                raise ConflictError("This customer already has an online login")
+            users.set_email_of_inactive_user(user, customer.email)
+
+        code = OtpService(self.db).issue(user.id, OtpPurpose.ACTIVATION)
+        AuditService(self.db).record(
+            AuditAction.ACTIVATION_SENT,
+            user_id=acting_user.id,
+            entity_type="customer",
+            entity_id=customer.id,
+        )
+        self.db.commit()
+        return customer.email, name, code
 
     # ---------- identity verification (KYC) ----------
 

@@ -18,3 +18,9 @@ def mask_name(name: str) -> str:
         return f"{word[:keep]}***"
 
     return " ".join(mask_word(word) for word in name.split())
+
+
+def mask_email(email: str) -> str:
+    """ "abel@bank.com" becomes "a***@bank.com"."""
+    local, _, domain = email.partition("@")
+    return f"{local[:1]}***@{domain}" if domain else "***"

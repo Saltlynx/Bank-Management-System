@@ -19,3 +19,15 @@ class NotificationRead(BaseModel):
 
 class UnreadCount(BaseModel):
     count: int
+
+
+class PreferencesRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    email_enabled: bool
+    sms_enabled: bool
+
+
+class PreferencesUpdate(BaseModel):
+    email_enabled: bool
+    sms_enabled: bool

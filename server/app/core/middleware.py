@@ -100,3 +100,11 @@ forgot_limiter = RateLimiter(max_requests=5, window_seconds=900)
 forgot_rate_limit = rate_limit(forgot_limiter)
 reset_limiter = RateLimiter(max_requests=10, window_seconds=900)
 reset_rate_limit = rate_limit(reset_limiter)
+
+
+# Large transfers: 5 confirmation-code requests per 15 minutes per user.
+step_up_limiter = RateLimiter(max_requests=5, window_seconds=900)
+
+# Account activation: 10 attempts per 15 minutes per address.
+activate_limiter = RateLimiter(max_requests=10, window_seconds=900)
+activate_rate_limit = rate_limit(activate_limiter)

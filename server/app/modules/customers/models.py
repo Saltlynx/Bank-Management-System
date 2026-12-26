@@ -25,6 +25,7 @@ class Customer(Base):
     national_id: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     phone: Mapped[str] = mapped_column(String(20))
     address: Mapped[str] = mapped_column(String(500))
+    email: Mapped[str | None] = mapped_column(String(255), index=True, default=None)
 
     kyc_status: Mapped[KYCStatus] = mapped_column(
         Enum(

@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.modules.notifications.models import Notification
+from app.modules.notifications.models import Notification, NotificationPreference
 
 
 class NotificationRepository:
@@ -49,3 +49,10 @@ class NotificationRepository:
             .values(read_at=now)
         )
         return result.rowcount
+
+    def get_preference(self, user_id: uuid.UUID) -> NotificationPreference | None:
+        return self.db.get(NotificationPreference, user_id)
+
+    def add_preference(self, row: NotificationPreference) -> None:
+        self.db.add(row)
+        self.db.flush()

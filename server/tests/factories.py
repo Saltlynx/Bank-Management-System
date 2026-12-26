@@ -44,6 +44,7 @@ def create_customer(
     national_id: str = "ET1234567",
     kyc_status: KYCStatus = KYCStatus.VERIFIED,
     user_id: uuid.UUID | None = None,
+    email: str | None = None,
 ) -> Customer:
     """Create a customer in the test session. Verified by default."""
     service = CustomerService(db)
@@ -56,6 +57,7 @@ def create_customer(
             national_id=national_id,
             phone="+251911223344",
             address="Bole, Addis Ababa",
+            email=email,
         )
     )
     if kyc_status != KYCStatus.PENDING:

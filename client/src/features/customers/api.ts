@@ -15,6 +15,7 @@ export async function fetchCustomers(
       offset,
     },
   });
+
   return data;
 }
 
@@ -23,13 +24,17 @@ export async function fetchCustomer(id: string): Promise<Customer> {
   return data;
 }
 
-export async function createCustomer(body: CustomerCreateRequest): Promise<Customer> {
+export async function createCustomer(
+  body: CustomerCreateRequest,
+): Promise<Customer> {
   const { data } = await apiClient.post<Customer>("/customers", body);
   return data;
 }
 
 export async function submitKyc(id: string): Promise<Customer> {
-  const { data } = await apiClient.post<Customer>(`/customers/${id}/submit-kyc`);
+  const { data } = await apiClient.post<Customer>(
+    `/customers/${id}/submit-kyc`,
+  );
   return data;
 }
 
@@ -42,5 +47,15 @@ export async function setKycStatus(
     kyc_status: status,
     note,
   });
+
   return data;
 }
+
+export async function sendActivation(id: string): Promise<string> {
+  const { data } = await apiClient.post<{ message: string }>(
+    `/customers/${id}/send-activation`,
+  );
+
+  return data.message;
+}
+

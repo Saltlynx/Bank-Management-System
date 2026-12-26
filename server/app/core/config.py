@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,6 +9,8 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     CURRENCY_CODE: str = "ETB"
     BANK_NAME: str = "Demo Bank"
+    FRONTEND_URL: str = "http://localhost:5173"
+    STEP_UP_THRESHOLD: Decimal = Decimal("10000.00")
 
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 1025

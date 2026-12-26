@@ -6,7 +6,7 @@ from typing import Any, NoReturn
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.enums import AuditAction, OtpPurpose
+from app.core.enums import AuditAction, OtpPurpose, Role
 from app.core.exceptions import (
     AccountLockedError,
     AppError,
@@ -295,6 +295,32 @@ class AuthService:
         self.sessions.revoke_all(user.id, datetime.now(UTC))
         self.audit.record(
             AuditAction.PASSWORD_RESET,
+            user_id=user.id,
+            entity_type="user",
+            entity_id=user.id,
+        )
+        self.db.commit()
+
+    # ---------- account activation ----------
+
+    def activate_account(self, email: str, code: str, password: str) -> None:
+        # Check the password first, so a weak one does not use up the code.
+        problems = password_problems(password, email=email)
+        if problems:
+            raise AppError("; ".join(problems))
+
+        user = self.users.get_user_by_email(email)
+        # Same error for every case, so nobody can learn which logins exist.
+        if user is None or user.is_active or user.role != Role.CUSTOMER:
+            raise AppError(INVALID_CODE_MESSAGE)
+        OtpService(self.db).verify(user.id, OtpPurpose.ACTIVATION, code)
+
+        user.password_hash = hash_password(password)
+        user.is_active = True
+        user.failed_login_count = 0
+        user.locked_until = None
+        self.audit.record(
+            AuditAction.ACCOUNT_ACTIVATED,
             user_id=user.id,
             entity_type="user",
             entity_id=user.id,

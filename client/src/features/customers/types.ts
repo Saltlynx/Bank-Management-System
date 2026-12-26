@@ -9,6 +9,7 @@ export interface Customer {
   national_id: string;
   phone: string;
   address: string;
+  email: string | null;
   kyc_status: KycStatus;
   kyc_submitted_by: string | null;
   kyc_reviewed_by: string | null;
@@ -23,4 +24,6 @@ export interface CustomerCreateRequest {
   national_id: string;
   phone: string;
   address: string;
+  email?: string;
 }
+

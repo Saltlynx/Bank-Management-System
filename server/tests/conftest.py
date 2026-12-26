@@ -21,14 +21,17 @@ settings.DATABASE_URL = _test_url.render_as_string(hide_password=False)
 
 from app.core.database import engine, get_db  # noqa: E402
 from app.core.middleware import (  # noqa: E402
+    activate_limiter,
     forgot_limiter,
     login_limiter,
     lookup_limiter,
     password_limiter,
     reset_limiter,
+    step_up_limiter,
 )
 from app.integrations import email as email_sender  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.notifications import channels  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -88,6 +91,8 @@ def reset_rate_limits() -> None:
     password_limiter.reset()
     forgot_limiter.reset()
     reset_limiter.reset()
+    activate_limiter.reset()
+    step_up_limiter.reset()
 
 
 @pytest.fixture(autouse=True)
@@ -100,3 +105,9 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, str]]:
         lambda to, subject, body: sent.append((to, subject, body)),
     )
     return sent
+
+
+@pytest.fixture(autouse=True)
+def synchronous_channels(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run email and SMS jobs right away, so tests can look at the outbox."""
+    monkeypatch.setattr(channels, "run_in_background", lambda fn, *args: fn(*args))
