@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.enums import KYCStatus
 from app.utils.validators import normalize_phone
@@ -24,6 +24,7 @@ class CustomerCreate(BaseModel):
     national_id: str = Field(min_length=5, max_length=50)
     phone: str = Field(max_length=30)
     address: str = Field(min_length=1, max_length=500)
+    email: EmailStr | None = None
 
     @field_validator("phone")
     @classmethod
@@ -48,6 +49,7 @@ class CustomerUpdate(BaseModel):
     last_name: str | None = Field(default=None, min_length=1, max_length=100)
     phone: str | None = Field(default=None, max_length=30)
     address: str | None = Field(default=None, min_length=1, max_length=500)
+    email: EmailStr | None = None
 
     @field_validator("phone")
     @classmethod
@@ -66,6 +68,7 @@ class CustomerRead(BaseModel):
     national_id: str
     phone: str
     address: str
+    email: str | None
     kyc_status: KYCStatus
     kyc_submitted_by: uuid.UUID | None
     kyc_reviewed_by: uuid.UUID | None
@@ -76,3 +79,7 @@ class CustomerRead(BaseModel):
 class KYCStatusUpdate(BaseModel):
     kyc_status: KYCStatus
     note: str | None = Field(default=None, max_length=255)
+
+
+class ActivationResponse(BaseModel):
+    message: str

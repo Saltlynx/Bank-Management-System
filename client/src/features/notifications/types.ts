@@ -7,3 +7,7 @@ export interface Notification {
   read_at: string | null;
   created_at: string;
 }
+export interface NotificationPreferences {
+  email_enabled: boolean;
+  sms_enabled: boolean;
+}

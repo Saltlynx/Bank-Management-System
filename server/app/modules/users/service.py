@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from collections.abc import Collection, Sequence
 
@@ -5,7 +6,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.enums import AuditAction, Role
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.exceptions import (
+    AppError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+)
 from app.core.security import hash_password
 from app.modules.audit.service import AuditService
 from app.modules.users.models import User
@@ -113,3 +119,34 @@ class UserService:
         self.db.commit()
         self.db.refresh(user)
         return user
+
+    def create_pending_customer_login(self, email: str, full_name: str) -> User:
+        """An inactive login that nobody can use until it is activated.
+
+        It gets a random password nobody knows. Does NOT commit.
+        """
+        email = email.lower()
+        if self.repo.get_by_email(email):
+            raise ConflictError("This email is already used by another login")
+
+        user = User(
+            email=email,
+            full_name=full_name.strip(),
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            role=Role.CUSTOMER,
+            is_active=False,
+        )
+        self.repo.add(user)
+        self.db.flush()  # gives the user its ID
+        return user
+
+    def set_email_of_inactive_user(self, user: User, email: str) -> None:
+        """Keep a not-yet-activated login in step with the customer's email."""
+        email = email.lower()
+        if user.is_active:
+            raise AppError("This login is already active")
+        if user.email == email:
+            return
+        if self.repo.get_by_email(email):
+            raise ConflictError("This email is already used by another login")
+        user.email = email

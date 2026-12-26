@@ -1,21 +1,25 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
 
 from app.core.dependencies import CurrentUser, DbSession, require_permission
 from app.core.enums import KYCStatus
 from app.core.exceptions import NotFoundError
 from app.core.permissions import Permission
+from app.integrations import email as email_sender
 from app.modules.customers.models import Customer
 from app.modules.customers.schemas import (
+    ActivationResponse,
     CustomerCreate,
     CustomerRead,
     CustomerUpdate,
     KYCStatusUpdate,
 )
 from app.modules.customers.service import CustomerService
+from app.modules.otp.messages import activation_message
 from app.modules.users.models import User
+from app.utils.masking import mask_email
 from app.utils.pagination import PaginationParams
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
@@ -83,4 +87,23 @@ def set_kyc_status(
 ) -> Customer:
     return CustomerService(db).set_kyc_status(
         customer_id, data.kyc_status, acting_user=manager, note=data.note
+    )
+
+
+@router.post(
+    "/{customer_id}/send-activation",
+    response_model=ActivationResponse,
+    status_code=202,
+)
+def send_activation(
+    customer_id: uuid.UUID,
+    db: DbSession,
+    staff: StaffUser,
+    background: BackgroundTasks,
+) -> ActivationResponse:
+    email, name, code = CustomerService(db).prepare_activation(customer_id, staff)
+    subject, body = activation_message(code, name, email)
+    background.add_task(email_sender.send_email, email, subject, body)
+    return ActivationResponse(
+        message=f"An activation code was sent to {mask_email(email)}."
     )

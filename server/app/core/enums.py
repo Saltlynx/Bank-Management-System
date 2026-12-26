@@ -69,6 +69,9 @@ class AuditAction(StrEnum):
     REFRESH_REUSE = "auth.refresh_reuse_detected"
     PASSWORD_RESET_REQUESTED = "auth.password_reset_requested"
     PASSWORD_RESET = "auth.password_reset"
+    ACTIVATION_SENT = "auth.activation_sent"
+    ACCOUNT_ACTIVATED = "auth.account_activated"
+    STEP_UP_REQUESTED = "transaction.step_up_requested"
 
 
 class NotificationType(StrEnum):

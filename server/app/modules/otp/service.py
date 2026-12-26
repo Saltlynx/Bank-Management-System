@@ -16,9 +16,9 @@ from app.modules.otp.repository import OtpRepository
 INVALID_CODE_MESSAGE = "Invalid or expired code"
 
 
-def _hash(user_id: uuid.UUID, purpose: OtpPurpose, code: str) -> str:
-    # Keyed with the secret key and bound to the user and purpose.
-    message = f"{user_id}:{purpose.value}:{code}".encode()
+def _hash(user_id: uuid.UUID, purpose: OtpPurpose, code: str, context: str) -> str:
+    # Keyed with the secret key and bound to the user, the purpose and the context.
+    message = f"{user_id}:{purpose.value}:{context}:{code}".encode()
     return hmac.new(settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
 
 
@@ -27,7 +27,7 @@ class OtpService:
         self.db = db
         self.repo = OtpRepository(db)
 
-    def issue(self, user_id: uuid.UUID, purpose: OtpPurpose) -> str:
+    def issue(self, user_id: uuid.UUID, purpose: OtpPurpose, context: str = "") -> str:
         """Create a code and return it so the caller can send it. Does NOT commit."""
         now = datetime.now(UTC)
         latest = self.repo.latest(user_id, purpose.value)
@@ -44,13 +44,15 @@ class OtpService:
             OtpCode(
                 user_id=user_id,
                 purpose=purpose.value,
-                code_hash=_hash(user_id, purpose, code),
+                code_hash=_hash(user_id, purpose, code, context),
                 expires_at=now + timedelta(minutes=settings.OTP_TTL_MINUTES),
             )
         )
         return code
 
-    def verify(self, user_id: uuid.UUID, purpose: OtpPurpose, code: str) -> None:
+    def verify(
+        self, user_id: uuid.UUID, purpose: OtpPurpose, code: str, context: str = ""
+    ) -> None:
         """Check a code. On success it is marked used, WITHOUT committing, so the
         caller's own change and the code's use are saved together.
 
@@ -67,7 +69,8 @@ class OtpService:
             raise AppError(INVALID_CODE_MESSAGE)
 
         expected = otp.code_hash
-        if not hmac.compare_digest(expected, _hash(user_id, purpose, code.strip())):
+        actual = _hash(user_id, purpose, code.strip(), context)
+        if not hmac.compare_digest(expected, actual):
             otp.attempts += 1
             self.db.commit()
             raise AppError(INVALID_CODE_MESSAGE)

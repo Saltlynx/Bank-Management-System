@@ -57,6 +57,14 @@ class AccountLockedError(AppError):
         super().__init__(message)
 
 
+class StepUpRequiredError(AppError):
+    status_code = 428
+    code = "step_up_required"
+
+    def __init__(self, message: str = "A confirmation code is required") -> None:
+        super().__init__(message)
+
+
 class TooManyRequestsError(AppError):
     status_code = 429
     code = "too_many_requests"

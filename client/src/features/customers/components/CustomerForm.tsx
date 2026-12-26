@@ -14,6 +14,7 @@ const EMPTY = {
   national_id: "",
   phone: "",
   address: "",
+  email: "",
 };
 
 type FormState = typeof EMPTY;
@@ -23,6 +24,7 @@ const FIELDS: {
   label: string;
   type?: string;
   hint?: string;
+  optional?: boolean;
 }[] = [
   { name: "first_name", label: "First name" },
   { name: "last_name", label: "Last name" },
@@ -39,6 +41,13 @@ const FIELDS: {
     hint: "Ethiopian mobile, for example 0911223344",
   },
   { name: "address", label: "Address" },
+  {
+    name: "email",
+    label: "Email (optional)",
+    type: "email",
+    hint: "Needed for online banking",
+    optional: true,
+  },
 ];
 
 function isAdult(dateOfBirth: string): boolean {
@@ -65,7 +74,7 @@ function validate(form: FormState): string | null {
     !form.last_name.trim() ||
     !form.address.trim()
   ) {
-    return "Fill in every field.";
+    return "Fill in all required fields.";
   }
 
   if (!form.date_of_birth) {
@@ -122,6 +131,7 @@ export function CustomerForm() {
       national_id: form.national_id.trim(),
       phone: normalizePhone(form.phone) ?? form.phone.trim(),
       address: form.address.trim(),
+      email: form.email.trim() || undefined,
     });
   }
 
@@ -144,7 +154,7 @@ export function CustomerForm() {
             type={field.type ?? "text"}
             max={field.type === "date" ? utcDate(0) : undefined}
             autoComplete="off"
-            required
+            required={!field.optional}
             value={form[field.name]}
             onChange={(e) =>
               setForm({ ...form, [field.name]: e.target.value })
@@ -177,3 +187,4 @@ export function CustomerForm() {
     </form>
   );
 }
+

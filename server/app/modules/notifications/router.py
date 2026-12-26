@@ -12,7 +12,12 @@ from app.core.dependencies import (
     get_current_user,
 )
 from app.modules.notifications.models import Notification
-from app.modules.notifications.schemas import NotificationRead, UnreadCount
+from app.modules.notifications.schemas import (
+    NotificationRead,
+    PreferencesRead,
+    PreferencesUpdate,
+    UnreadCount,
+)
 from app.modules.notifications.service import NotificationService
 from app.modules.notifications.stream import event_stream, hub
 from app.utils.pagination import PaginationParams
@@ -67,3 +72,15 @@ def mark_read(
     notification_id: uuid.UUID, db: DbSession, user: CurrentUser
 ) -> Notification:
     return NotificationService(db).mark_read(notification_id, user.id)
+
+
+@router.get("/preferences", response_model=PreferencesRead)
+def get_preferences(db: DbSession, user: CurrentUser) -> PreferencesRead:
+    return NotificationService(db).get_preferences(user.id)
+
+
+@router.put("/preferences", response_model=PreferencesRead)
+def set_preferences(
+    data: PreferencesUpdate, db: DbSession, user: CurrentUser
+) -> PreferencesRead:
+    return NotificationService(db).set_preferences(user.id, data)

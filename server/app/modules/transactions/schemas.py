@@ -44,3 +44,7 @@ class TransactionRead(BaseModel):
     description: str
     created_by: uuid.UUID
     created_at: datetime
+
+
+class StepUpResponse(BaseModel):
+    message: str

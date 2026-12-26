@@ -2,7 +2,10 @@ import { apiClient } from "../../lib/api-client";
 import type { LoginRequest, TokenResponse, User } from "./types";
 
 export async function login(credentials: LoginRequest): Promise<TokenResponse> {
-  const { data } = await apiClient.post<TokenResponse>("/auth/login", credentials);
+  const { data } = await apiClient.post<TokenResponse>(
+    "/auth/login",
+    credentials,
+  );
   return data;
 }
 
@@ -25,6 +28,21 @@ export interface ResetPasswordRequest {
   new_password: string;
 }
 
-export async function resetPassword(body: ResetPasswordRequest): Promise<void> {
+export async function resetPassword(
+  body: ResetPasswordRequest,
+): Promise<void> {
   await apiClient.post("/auth/reset-password", body);
 }
+
+export interface ActivateAccountRequest {
+  email: string;
+  code: string;
+  password: string;
+}
+
+export async function activateAccount(
+  body: ActivateAccountRequest,
+): Promise<void> {
+  await apiClient.post("/auth/activate", body);
+}
+

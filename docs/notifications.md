@@ -29,3 +29,10 @@
   "Cash deposit", "Cash withdrawal", "Money received" or "Money sent", with the
   last four digits of the account and the new balance.
 - Customers without an online login are skipped.
+
+## Channels (Step 55b)
+- Money alerts also go to email (on by default) and SMS (off by default). Users can
+  change this on the Notifications page. In-app alerts are always on.
+- Email and SMS are sent after the commit, in a small thread pool. A rolled-back
+  transfer sends nothing, and a slow mail server never slows a transfer.
+- SMS is simulated: the message arrives in Mailpit as `<phone>@sms.local`.
